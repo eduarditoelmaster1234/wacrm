@@ -37,6 +37,8 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import { maybeEnqueueReceiptFromWebhook } from '@/lib/payments/receipt-intake'
+import { processReceiptJob } from '@/lib/payments/receipt-processor'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -433,7 +435,8 @@ async function processWebhook(
           // Default ON: the column is NOT NULL DEFAULT TRUE, but a row
           // read before migration 039 lands would have it undefined,
           // and losing attachments is the failure mode worth avoiding.
-          config.mirror_inbound_media !== false
+          config.mirror_inbound_media !== false,
+          typeof config.waba_id === 'string' ? config.waba_id : null
         )
       }
     }
@@ -619,7 +622,10 @@ async function processMessage(
   accessToken: string,
   // Per-account opt-out for the inbound-media mirror (migration 039).
   // See parseMessageContent for what it turns off.
-  mirrorMedia: boolean
+  mirrorMedia: boolean,
+  // WABA id from the account's WhatsApp config, snapshotted onto any
+  // payment-receipt job for Meta CAPI attribution.
+  wabaId: string | null = null
 ) {
   // Phone number OR business-scoped user ID — Meta sends only the
   // latter for a sender who has adopted a WhatsApp username (#519).
@@ -795,6 +801,52 @@ async function processMessage(
       message.id
     )
     return
+  }
+  const messageDbId = (insertedRows[0] as { id?: string } | undefined)?.id ?? null
+
+  // Payment-receipt reader intake. Persist the recoverable job as soon
+  // as the inbound image/PDF is stored (before flows/automations/AI
+  // auto-reply) so a slow or interrupted `after()` callback cannot lose
+  // the receipt silently. Processing is kicked later, after the normal
+  // message fan-out, and a protected cron recovers any pending job.
+  let receiptJob: { jobId: string; shouldProcess: boolean } | null = null
+  if ((message.type === 'image' || message.type === 'document') && messageDbId) {
+    try {
+      const intake = await maybeEnqueueReceiptFromWebhook({
+        db: supabaseAdmin(),
+        accountId,
+        conversationId: conversation.id,
+        contactId: contactRecord.id,
+        messageDbId,
+        whatsappMessageId: message.id,
+        messageType: message.type,
+        mediaId:
+          message.type === 'image'
+            ? message.image?.id ?? null
+            : message.document?.id ?? null,
+        mediaUrl,
+        mediaType,
+        fileName:
+          message.type === 'document'
+            ? message.document?.filename ?? null
+            : null,
+        messageTimestamp: message.timestamp,
+        messageReferral: message.referral ?? null,
+        contactReferralSource: contactRecord.referral_source ?? null,
+        wabaId,
+      })
+      if (intake.jobId) {
+        receiptJob = {
+          jobId: intake.jobId,
+          shouldProcess: intake.shouldProcess,
+        }
+      }
+    } catch (err) {
+      console.error(
+        '[webhook] receipt intake failed:',
+        err instanceof Error ? err.message : err
+      )
+    }
   }
 
   const isFirstInboundMessage = await claimFirstInboundMessage(
@@ -983,6 +1035,25 @@ async function processMessage(
     content_type: contentType,
     text: contentText,
   })
+
+  // Kick receipt processing after the normal WhatsApp fan-out. The job
+  // row is already persisted; a failure or interruption leaves it
+  // recoverable via GET /api/payments/cron. We're inside `after()`.
+  if (receiptJob?.jobId && receiptJob.shouldProcess) {
+    try {
+      await processReceiptJob(receiptJob.jobId).catch((err) => {
+        console.error(
+          '[webhook] receipt processing failed:',
+          err instanceof Error ? err.message : err
+        )
+      })
+    } catch (err) {
+      console.error(
+        '[webhook] receipt processing kick failed:',
+        err instanceof Error ? err.message : err
+      )
+    }
+  }
 }
 
 async function parseMessageContent(

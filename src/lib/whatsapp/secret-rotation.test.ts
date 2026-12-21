@@ -139,6 +139,7 @@ describe('planning', () => {
       'whatsapp_config:access_token,verify_token',
       'ai_configs:api_key,embeddings_api_key',
       'webhook_endpoints:secret',
+      'meta_capi_configs:access_token_encrypted,ai_api_key_encrypted',
     ])
   })
 

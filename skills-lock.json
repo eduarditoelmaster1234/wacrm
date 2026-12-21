@@ -14,11 +14,25 @@
       "sourceUrl": "https://vercel-react-kit.surge.sh",
       "wellKnownDigest": "sha256:f21834736b5dbf524b7054d8ab5dca7ba132630045a23f9cd04a4620588fe084"
     },
+    "senior-backend": {
+      "commit": "8d97ffc6eaa54a65ad85c069066eb66b95fedf82",
+      "computedHash": "2ebf2f7131996a60a734004d621158e77a6f7fd8d7ffe77cd37f4fd0be9a2d79",
+      "skillPath": "senior-backend/SKILL.md",
+      "source": "EmersonBraun/skills",
+      "sourceType": "github"
+    },
     "shadcn": {
       "commit": "b37b8de86abf8da35698ac8a0249118959330ed6",
       "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
       "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "supabase-postgres-best-practices": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "source": "supabase/agent-skills",
       "sourceType": "github"
     },
     "tailwind-v4-theme": {
@@ -54,6 +68,13 @@
       "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
       "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "zod-schema-validation": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "878483f9b18576beacdb29f99591310794866c2907ab366433f15353b411e0b0",
+      "skillPath": "zod-schema-validation/SKILL.md",
+      "source": "Mindrally/skills",
       "sourceType": "github"
     }
   },

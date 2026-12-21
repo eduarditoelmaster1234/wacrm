@@ -1,0 +1,284 @@
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { encrypt } from '@/lib/whatsapp/encryption'
+import { normalizeCurrency } from '@/lib/payments/receipt-vision'
+import type { MetaCapiConfigRow } from '@/lib/payments/types'
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+
+const putConfigSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    dataset_id: z
+      .string()
+      .trim()
+      .regex(/^[0-9]{1,32}$/, 'dataset_id debe ser un identificador numérico de Meta')
+      .nullable()
+      .optional(),
+    access_token: z.string().trim().min(1).max(2048).optional(),
+    clear_access_token: z.boolean().optional(),
+    test_event_code: z.string().trim().max(128).nullable().optional(),
+    default_currency: z.string().trim().min(3).max(3).optional(),
+    approval_mode: z.enum(['auto', 'manual']).optional(),
+    allowed_aliases: z
+      .array(z.string().trim().min(1).max(200))
+      .max(200)
+      .optional(),
+    max_receipt_age_hours: z.number().int().min(1).max(720).optional(),
+    min_confidence_score: z.number().min(0).max(1).optional(),
+    ai_provider: z
+      .enum(['gemini', 'anthropic', 'openai', 'platform_default'])
+      .optional(),
+    ai_model: z.string().trim().max(200).nullable().optional(),
+    ai_api_key: z.string().trim().min(1).max(4096).optional(),
+    clear_ai_api_key: z.boolean().optional(),
+    plan_tier: z.string().trim().min(1).max(32).optional(),
+    monthly_receipt_limit: z.number().int().min(0).max(1_000_000).optional(),
+  })
+  .strict()
+
+export function serializeCapiConfig(row: MetaCapiConfigRow | null) {
+  if (!row) {
+    return {
+      configured: false,
+      enabled: false,
+      dataset_id: null,
+      test_event_code: null,
+      default_currency: 'ARS',
+      approval_mode: 'manual',
+      allowed_aliases: [],
+      max_receipt_age_hours: 24,
+      min_confidence_score: 0.75,
+      ai_provider: 'platform_default',
+      ai_model: null,
+      plan_tier: 'free',
+      monthly_receipt_limit: 50,
+      receipts_used_this_month: 0,
+      quota_reset_at: null,
+      hasAccessToken: false,
+      hasAiApiKey: false,
+      created_at: null,
+      updated_at: null,
+    }
+  }
+  return {
+    configured: true,
+    enabled: row.enabled,
+    dataset_id: row.dataset_id,
+    test_event_code: row.test_event_code,
+    default_currency: row.default_currency,
+    approval_mode: row.approval_mode,
+    allowed_aliases: row.allowed_aliases ?? [],
+    max_receipt_age_hours: row.max_receipt_age_hours,
+    min_confidence_score: Number(row.min_confidence_score ?? 0.75),
+    ai_provider: row.ai_provider,
+    ai_model: row.ai_model,
+    plan_tier: row.plan_tier,
+    monthly_receipt_limit: row.monthly_receipt_limit,
+    receipts_used_this_month: row.receipts_used_this_month,
+    quota_reset_at: row.quota_reset_at,
+    hasAccessToken: Boolean(row.access_token_encrypted),
+    hasAiApiKey: Boolean(row.ai_api_key_encrypted),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  }
+}
+
+export async function GET() {
+  try {
+    const { accountId } = await requireRole('admin')
+    const { data, error } = await supabaseAdmin()
+      .from('meta_capi_configs')
+      .select('*')
+      .eq('account_id', accountId)
+      .maybeSingle()
+    if (error) {
+      console.error('[payments/capi-config GET] load error:', error.message)
+      return NextResponse.json(
+        { error: 'No se pudo cargar la configuración.' },
+        { status: 500 },
+      )
+    }
+    return NextResponse.json(serializeCapiConfig((data as MetaCapiConfigRow | null) ?? null))
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}
+
+export async function PUT(request: Request) {
+  try {
+    const ctx = await requireRole('admin')
+    const limit = checkRateLimit(`payments-config:${ctx.userId}`, RATE_LIMITS.adminAction)
+    if (!limit.success) return rateLimitResponse(limit)
+
+    const body = await request.json().catch(() => null)
+    const parsed = putConfigSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: 'Cuerpo de solicitud inválido.',
+          details: parsed.error.issues.map((issue) => ({
+            path: issue.path.join('.'),
+            message: issue.message,
+          })),
+        },
+        { status: 400 },
+      )
+    }
+    const input = parsed.data
+
+    if (input.access_token && input.clear_access_token) {
+      return NextResponse.json(
+        { error: 'No se puede enviar y borrar el token al mismo tiempo.' },
+        { status: 400 },
+      )
+    }
+    if (input.ai_api_key && input.clear_ai_api_key) {
+      return NextResponse.json(
+        { error: 'No se puede enviar y borrar la clave de IA al mismo tiempo.' },
+        { status: 400 },
+      )
+    }
+
+    let normalizedCurrency: string | undefined
+    if (input.default_currency !== undefined) {
+      const cur = normalizeCurrency(input.default_currency)
+      if (!cur) {
+        return NextResponse.json(
+          { error: 'default_currency debe ser un código ISO 4217 válido.' },
+          { status: 400 },
+        )
+      }
+      normalizedCurrency = cur
+    }
+
+    const db = supabaseAdmin()
+    const { data: existingData, error: existingErr } = await db
+      .from('meta_capi_configs')
+      .select('*')
+      .eq('account_id', ctx.accountId)
+      .maybeSingle()
+    if (existingErr) {
+      console.error('[payments/capi-config PUT] load error:', existingErr.message)
+      return NextResponse.json(
+        { error: 'No se pudo cargar la configuración.' },
+        { status: 500 },
+      )
+    }
+    const existing = (existingData as MetaCapiConfigRow | null) ?? null
+
+    const patch: Record<string, unknown> = {}
+    if (input.enabled !== undefined) patch.enabled = input.enabled
+    if (input.dataset_id !== undefined) patch.dataset_id = input.dataset_id
+    if (input.access_token !== undefined) {
+      try {
+        patch.access_token_encrypted = encrypt(input.access_token)
+      } catch {
+        return NextResponse.json(
+          { error: 'No se pudo cifrar el token de acceso.' },
+          { status: 500 },
+        )
+      }
+    }
+    if (input.clear_access_token) patch.access_token_encrypted = null
+    if (input.test_event_code !== undefined) {
+      const code = input.test_event_code?.trim() ?? null
+      patch.test_event_code = code || null
+    }
+    if (normalizedCurrency !== undefined) patch.default_currency = normalizedCurrency
+    if (input.approval_mode !== undefined) patch.approval_mode = input.approval_mode
+    if (input.allowed_aliases !== undefined) {
+      patch.allowed_aliases = Array.from(
+        new Set(input.allowed_aliases.map((a) => a.trim()).filter(Boolean)),
+      )
+    }
+    if (input.max_receipt_age_hours !== undefined) {
+      patch.max_receipt_age_hours = input.max_receipt_age_hours
+    }
+    if (input.min_confidence_score !== undefined) {
+      patch.min_confidence_score = input.min_confidence_score
+    }
+    if (input.ai_provider !== undefined) patch.ai_provider = input.ai_provider
+    if (input.ai_model !== undefined) {
+      const model = input.ai_model?.trim() ?? null
+      patch.ai_model = model || null
+    }
+    if (input.ai_api_key !== undefined) {
+      try {
+        patch.ai_api_key_encrypted = encrypt(input.ai_api_key)
+      } catch {
+        return NextResponse.json(
+          { error: 'No se pudo cifrar la clave de IA.' },
+          { status: 500 },
+        )
+      }
+    }
+    if (input.clear_ai_api_key) patch.ai_api_key_encrypted = null
+    if (input.plan_tier !== undefined) patch.plan_tier = input.plan_tier
+    if (input.monthly_receipt_limit !== undefined) {
+      patch.monthly_receipt_limit = input.monthly_receipt_limit
+    }
+
+    // Never allow accidental partial saves to enable an unconfigured
+    // integration; validate the resulting state before writing.
+    const resultingEnabled =
+      (patch.enabled as boolean | undefined) ?? existing?.enabled ?? false
+    const resultingDataset =
+      'dataset_id' in patch
+        ? (patch.dataset_id as string | null)
+        : existing?.dataset_id ?? null
+    const resultingToken =
+      'access_token_encrypted' in patch
+        ? (patch.access_token_encrypted as string | null)
+        : existing?.access_token_encrypted ?? null
+    if (resultingEnabled && (!resultingDataset || !resultingToken)) {
+      return NextResponse.json(
+        {
+          error: 'Para habilitar la integración se requieren Dataset ID y token de acceso.',
+          code: 'capi_credentials_required',
+        },
+        { status: 400 },
+      )
+    }
+
+    let savedData: unknown
+    if (existing) {
+      const { data, error } = await db
+        .from('meta_capi_configs')
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq('account_id', ctx.accountId)
+        .select('*')
+        .single()
+      if (error) {
+        console.error('[payments/capi-config PUT] update error:', error.message)
+        return NextResponse.json(
+          { error: 'No se pudo guardar la configuración.' },
+          { status: 500 },
+        )
+      }
+      savedData = data
+    } else {
+      const { data, error } = await db
+        .from('meta_capi_configs')
+        .insert({ account_id: ctx.accountId, ...patch })
+        .select('*')
+        .single()
+      if (error) {
+        console.error('[payments/capi-config PUT] insert error:', error.message)
+        return NextResponse.json(
+          { error: 'No se pudo guardar la configuración.' },
+          { status: 500 },
+        )
+      }
+      savedData = data
+    }
+
+    return NextResponse.json(
+      serializeCapiConfig((savedData as MetaCapiConfigRow | null) ?? null),
+    )
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}
