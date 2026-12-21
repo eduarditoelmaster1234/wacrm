@@ -13,6 +13,11 @@ import {
 } from '@/lib/payments/meta-capi'
 import type { MetaCapiConfigRow } from '@/lib/payments/types'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import {
+  isEncryptionConfigError,
+  paymentsEncryptionErrorResponse,
+  paymentsRouteErrorResponse,
+} from '../../_shared/route-errors'
 
 const bodySchema = z
   .object({
@@ -75,11 +80,13 @@ export async function POST(request: Request) {
       .eq('account_id', ctx.accountId)
       .maybeSingle()
     if (configErr) {
-      console.error('[payments/capi-config/test] load error:', configErr.message)
-      return NextResponse.json(
-        { error: 'No se pudo cargar la configuración.' },
-        { status: 500 },
-      )
+      return paymentsRouteErrorResponse({
+        route: 'capi-config/test',
+        action: 'load config',
+        fallbackMessage: 'No se pudo cargar la configuración.',
+        fallbackCode: 'payments_config_load_failed',
+        error: configErr,
+      })
     }
     const config = configData as MetaCapiConfigRow | null
     if (!config?.dataset_id) {
@@ -98,7 +105,14 @@ export async function POST(request: Request) {
     let accessToken: string
     try {
       accessToken = decrypt(config.access_token_encrypted)
-    } catch {
+    } catch (err) {
+      if (isEncryptionConfigError(err)) {
+        return paymentsEncryptionErrorResponse(
+          'capi-config/test',
+          'decrypt access token',
+          err,
+        )
+      }
       return NextResponse.json(
         {
           error: 'El token guardado no se pudo descifrar. Volvé a cargarlo.',

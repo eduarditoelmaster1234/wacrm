@@ -5,11 +5,11 @@ import { LockKeyhole, ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/hooks/use-auth';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/dashboard/skeleton';
+import { PaymentsFailureAlert } from '@/components/payments/payments-failure-alert';
+import { unexpectedPaymentsFailure } from '@/lib/payments-ui/api-error';
 import { cn } from '@/lib/utils';
 
 import { ApiKeyCard } from './api-key-card';
@@ -75,6 +75,9 @@ export function ReceiptAiConfigView() {
     return (
       <div className="flex max-w-3xl flex-col gap-5">
         {header}
+        <p role="status" className="text-muted-foreground text-sm">
+          {t('header.loading')}
+        </p>
         <AgentsSkeleton />
       </div>
     );
@@ -107,32 +110,23 @@ export function ReceiptAiConfigView() {
     return (
       <div className="flex max-w-3xl flex-col gap-5">
         {header}
+        <p role="status" className="text-muted-foreground text-sm">
+          {t('header.loading')}
+        </p>
         <AgentsSkeleton />
       </div>
     );
   }
 
   if (state.loadError || !state.config || !state.draft) {
+    const failure = state.loadError ?? unexpectedPaymentsFailure();
     return (
       <div className="flex max-w-3xl flex-col gap-5">
         {header}
-        <Alert
-          variant="destructive"
-          className="border-destructive/30 bg-destructive/5"
-        >
-          <AlertTitle>{t('header.loadFailed')}</AlertTitle>
-          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>{state.loadError ?? t('header.loadFailed')}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void state.retry()}
-            >
-              {t('header.retry')}
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <PaymentsFailureAlert
+          failure={failure}
+          onRetry={() => void state.retry()}
+        />
       </div>
     );
   }

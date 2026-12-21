@@ -2618,7 +2618,8 @@
       "restrictedDescription": "Only account administrators and owners can configure the AI used by the receipt reader.",
       "loadFailed": "Could not load the configuration.",
       "retry": "Try again",
-      "networkError": "Could not reach the server. Check your connection and try again."
+      "networkError": "Could not reach the server. Check your connection and try again.",
+      "loading": "Loading configuration…"
     },
     "statusCard": {
       "title": "Reader status",
@@ -3347,7 +3348,8 @@
         "reviewDesc": "Receipts are approved automatically or by an agent, with the amount corrected if needed.",
         "capi": "Meta CAPI delivery",
         "capiDesc": "Approved purchases are sent to the Meta Conversions API with a stable event ID."
-      }
+      },
+      "summaryUnavailable": "Activity summary unavailable"
     },
     "statuses": {
       "all": "All",
@@ -3475,5 +3477,24 @@
       "sectionLabel": "Conversation receipts",
       "title": "Receipts"
     }
+  },
+  "PaymentsErrors": {
+    "schemaTitle": "Receipts module not initialized",
+    "schemaDescription": "The database does not have the payments module tables applied. Apply migration 071 and try again.",
+    "encryptionTitle": "Server encryption error",
+    "encryptionDescription": "The server encryption configuration is missing or invalid. Check ENCRYPTION_KEY or ENCRYPTION_KEYS and try again.",
+    "unauthorizedTitle": "Session expired",
+    "unauthorizedDescription": "Sign in again to continue.",
+    "forbiddenTitle": "Restricted access",
+    "forbiddenDescription": "Your role does not have permission to perform this action.",
+    "serverTitle": "Server error",
+    "serverDescription": "The server could not complete the request. Check the server logs for more details.",
+    "networkTitle": "No connection to the server",
+    "networkDescription": "Could not reach the server. Check your connection and try again.",
+    "unexpectedTitle": "Unexpected server response",
+    "unexpectedDescription": "The server returned a response that could not be interpreted. Try again.",
+    "diagnostic": "Code",
+    "retry": "Try again",
+    "retrying": "Retrying…"
   }
 }

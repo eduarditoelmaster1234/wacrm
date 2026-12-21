@@ -6,6 +6,13 @@ import { useTranslations } from 'next-intl';
 
 import type { ConfigAiProvider } from '@/lib/payments/types';
 import {
+  classifyPaymentsHttpFailure,
+  networkPaymentsFailure,
+  readPaymentsApiError,
+  unexpectedPaymentsFailure,
+  type PaymentsApiFailure,
+} from '@/lib/payments-ui/api-error';
+import {
   buildReceiptAiConfigPayload,
   resolveModelOnProviderChange,
   validateReceiptAiDraft,
@@ -29,14 +36,6 @@ function draftFromConfig(config: CapiConfig): ReceiptAiDraft {
   };
 }
 
-function readApiError(data: unknown): string | null {
-  if (!data || typeof data !== 'object') return null;
-  const error = (data as { error?: unknown }).error;
-  if (typeof error !== 'string') return null;
-  const trimmed = error.trim();
-  return trimmed ? trimmed : null;
-}
-
 export function useReceiptAiConfig({
   enabled: canLoad,
   accountId,
@@ -50,7 +49,7 @@ export function useReceiptAiConfig({
   const savingRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<PaymentsApiFailure | null>(null);
   const [config, setConfig] = useState<CapiConfig | null>(null);
   const [draft, setDraft] = useState<ReceiptAiDraft | null>(null);
   const [apiKeyInput, setApiKeyInputState] = useState('');
@@ -79,21 +78,21 @@ export function useReceiptAiConfig({
       const data: unknown = await res.json().catch(() => null);
       if (seq !== requestSeqRef.current) return;
       if (!res.ok) {
-        setLoadError(readApiError(data) ?? t('header.loadFailed'));
+        setLoadError(classifyPaymentsHttpFailure(res.status, data));
         return;
       }
       if (!data || typeof data !== 'object') {
-        setLoadError(t('header.loadFailed'));
+        setLoadError(unexpectedPaymentsFailure());
         return;
       }
       applyConfig(data as CapiConfig);
     } catch {
       if (seq !== requestSeqRef.current) return;
-      setLoadError(t('header.networkError'));
+      setLoadError(networkPaymentsFailure());
     } finally {
       if (seq === requestSeqRef.current) setLoading(false);
     }
-  }, [applyConfig, t]);
+  }, [applyConfig]);
 
   useEffect(() => {
     if (!canLoad || !accountId) return;
@@ -230,7 +229,8 @@ export function useReceiptAiConfig({
       });
       const data: unknown = await res.json().catch(() => null);
       if (!res.ok) {
-        const message = readApiError(data) ?? t('saveCard.saveFailed');
+        const message =
+          readPaymentsApiError(data).error ?? t('saveCard.saveFailed');
         setSaveError(message);
         toast.error(message);
         return;

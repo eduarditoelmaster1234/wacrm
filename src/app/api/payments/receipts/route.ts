@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import {
+  ForbiddenError,
+  UnauthorizedError,
+  requireRole,
+  toErrorResponse,
+} from '@/lib/auth/account'
+import { paymentsRouteErrorResponse } from '../_shared/route-errors'
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -139,11 +145,13 @@ export async function GET(request: Request) {
 
     const { data, error, count } = await query
     if (error) {
-      console.error('[payments/receipts GET] list error:', error.message)
-      return NextResponse.json(
-        { error: 'No se pudieron listar los comprobantes.' },
-        { status: 500 },
-      )
+      return paymentsRouteErrorResponse({
+        route: 'receipts',
+        action: 'GET list',
+        fallbackMessage: 'No se pudieron listar los comprobantes.',
+        fallbackCode: 'payments_receipts_list_failed',
+        error,
+      })
     }
 
     return NextResponse.json({
@@ -155,6 +163,15 @@ export async function GET(request: Request) {
       },
     })
   } catch (err) {
-    return toErrorResponse(err)
+    if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
+      return toErrorResponse(err)
+    }
+    return paymentsRouteErrorResponse({
+      route: 'receipts',
+      action: 'GET',
+      fallbackMessage: 'No se pudieron listar los comprobantes.',
+      fallbackCode: 'payments_receipts_list_failed',
+      error: err,
+    })
   }
 }

@@ -100,6 +100,42 @@ describe('GET /api/payments/capi-config', () => {
     })
   })
 
+  it('returns a safe diagnostic code when the payments schema is missing', async () => {
+    const original = h.db
+    const error = {
+      code: 'PGRST205',
+      message: "Could not find the table 'public.meta_capi_configs' in the schema cache",
+      details: null,
+      hint: null,
+    }
+    h.db = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: null, error }),
+          }),
+        }),
+      }),
+    } as unknown as FakeDb
+    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const res = (await GET()) as unknown as {
+        status: number
+        body: Record<string, unknown>
+      }
+      expect(res.status).toBe(500)
+      expect(res.body).toMatchObject({ code: 'payments_schema_missing' })
+      expect(JSON.stringify(res.body)).not.toContain('public.meta_capi_configs')
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[payments/capi-config] GET load failed'),
+        expect.objectContaining({ code: 'PGRST205' }),
+      )
+    } finally {
+      logSpy.mockRestore()
+      h.db = original
+    }
+  })
+
   it('never leaks encrypted or plaintext tokens or AI keys', async () => {
     const encToken = encrypt('meta-token-plain')
     const encAi = encrypt('ai-key-plain')

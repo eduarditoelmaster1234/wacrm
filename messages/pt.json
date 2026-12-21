@@ -2618,7 +2618,8 @@
       "restrictedDescription": "Somente administradores e proprietários da conta podem configurar a IA do leitor de comprovantes.",
       "loadFailed": "Não foi possível carregar a configuração.",
       "retry": "Tentar novamente",
-      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+      "loading": "Carregando configuração…"
     },
     "statusCard": {
       "title": "Status do leitor",
@@ -3347,7 +3348,8 @@
         "reviewDesc": "Os comprovantes são aprovados automaticamente ou por um agente, com o valor corrigido se necessário.",
         "capi": "Envio para Meta CAPI",
         "capiDesc": "As compras aprovadas são enviadas à Meta Conversions API com um ID de evento estável."
-      }
+      },
+      "summaryUnavailable": "Resumo de atividade indisponível"
     },
     "statuses": {
       "all": "Todos",
@@ -3475,5 +3477,24 @@
       "sectionLabel": "Comprovantes da conversa",
       "title": "Comprovantes"
     }
+  },
+  "PaymentsErrors": {
+    "schemaTitle": "Módulo de comprovantes não inicializado",
+    "schemaDescription": "O banco de dados não tem as tabelas do módulo de pagamentos aplicadas. Aplique a migração 071 e tente novamente.",
+    "encryptionTitle": "Erro de criptografia do servidor",
+    "encryptionDescription": "A configuração de criptografia do servidor está ausente ou inválida. Verifique ENCRYPTION_KEY ou ENCRYPTION_KEYS e tente novamente.",
+    "unauthorizedTitle": "Sessão expirada",
+    "unauthorizedDescription": "Entre novamente para continuar.",
+    "forbiddenTitle": "Acesso restrito",
+    "forbiddenDescription": "Sua função não tem permissão para realizar esta ação.",
+    "serverTitle": "Erro do servidor",
+    "serverDescription": "O servidor não conseguiu concluir a solicitação. Verifique os logs do servidor para mais detalhes.",
+    "networkTitle": "Sem conexão com o servidor",
+    "networkDescription": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+    "unexpectedTitle": "Resposta inesperada do servidor",
+    "unexpectedDescription": "O servidor retornou uma resposta que não pôde ser interpretada. Tente novamente.",
+    "diagnostic": "Código",
+    "retry": "Tentar novamente",
+    "retrying": "Tentando novamente…"
   }
 }

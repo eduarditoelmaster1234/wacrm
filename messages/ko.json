@@ -2618,7 +2618,8 @@
       "restrictedDescription": "계정 관리자와 소유자만 영수증 리더의 AI를 구성할 수 있습니다.",
       "loadFailed": "구성을 불러오지 못했습니다.",
       "retry": "다시 시도",
-      "networkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요."
+      "networkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요.",
+      "loading": "구성 불러오는 중…"
     },
     "statusCard": {
       "title": "리더 상태",
@@ -3347,7 +3348,8 @@
         "reviewDesc": "영수증은 자동으로 또는 에이전트가 승인하며, 필요하면 금액을 보정합니다.",
         "capi": "Meta CAPI 전송",
         "capiDesc": "승인된 구매는 안정적인 이벤트 ID로 Meta Conversions API에 전송됩니다."
-      }
+      },
+      "summaryUnavailable": "활동 요약을 사용할 수 없음"
     },
     "statuses": {
       "all": "전체",
@@ -3475,5 +3477,24 @@
       "sectionLabel": "대화 영수증",
       "title": "영수증"
     }
+  },
+  "PaymentsErrors": {
+    "schemaTitle": "영수증 모듈이 초기화되지 않음",
+    "schemaDescription": "데이터베이스에 결제 모듈 테이블이 적용되어 있지 않습니다. 마이그레이션 071을 적용한 후 다시 시도하세요.",
+    "encryptionTitle": "서버 암호화 오류",
+    "encryptionDescription": "서버 암호화 구성이 없거나 올바르지 않습니다. ENCRYPTION_KEY 또는 ENCRYPTION_KEYS를 확인한 후 다시 시도하세요.",
+    "unauthorizedTitle": "세션이 만료됨",
+    "unauthorizedDescription": "계속하려면 다시 로그인하세요.",
+    "forbiddenTitle": "접근 제한",
+    "forbiddenDescription": "현재 역할에는 이 작업을 수행할 권한이 없습니다.",
+    "serverTitle": "서버 오류",
+    "serverDescription": "서버가 요청을 완료하지 못했습니다. 자세한 내용은 서버 로그를 확인하세요.",
+    "networkTitle": "서버에 연결되지 않음",
+    "networkDescription": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요.",
+    "unexpectedTitle": "예상치 못한 서버 응답",
+    "unexpectedDescription": "서버가 해석할 수 없는 응답을 반환했습니다. 다시 시도하세요.",
+    "diagnostic": "코드",
+    "retry": "다시 시도",
+    "retrying": "다시 시도 중…"
   }
 }

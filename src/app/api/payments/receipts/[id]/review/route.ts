@@ -8,6 +8,7 @@ import { dispatchReceiptCapi } from '@/lib/payments/receipt-processor'
 import { scheduleAfter } from '@/lib/payments/background'
 import type { PaymentReceiptRow, ReceiptStatus } from '@/lib/payments/types'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { paymentsRouteErrorResponse } from '../../../_shared/route-errors'
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -99,11 +100,13 @@ export async function POST(
 
     const loaded = await loadReceipt(ctx.accountId, id)
     if (loaded.error) {
-      console.error('[payments/review] load error:', loaded.error.message)
-      return NextResponse.json(
-        { error: 'No se pudo cargar el comprobante.' },
-        { status: 500 },
-      )
+      return paymentsRouteErrorResponse({
+        route: 'receipts/review',
+        action: 'load receipt',
+        fallbackMessage: 'No se pudo cargar el comprobante.',
+        fallbackCode: 'payments_receipt_load_failed',
+        error: loaded.error,
+      })
     }
     const receipt = loaded.row
     if (!receipt) {

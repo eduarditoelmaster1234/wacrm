@@ -1,12 +1,22 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import {
+  ForbiddenError,
+  UnauthorizedError,
+  requireRole,
+  toErrorResponse,
+} from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { encrypt } from '@/lib/whatsapp/encryption'
 import { normalizeCurrency } from '@/lib/payments/receipt-vision'
 import type { MetaCapiConfigRow } from '@/lib/payments/types'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import {
+  isEncryptionConfigError,
+  paymentsEncryptionErrorResponse,
+  paymentsRouteErrorResponse,
+} from '../_shared/route-errors'
 
 const putConfigSchema = z
   .object({
@@ -95,15 +105,26 @@ export async function GET() {
       .eq('account_id', accountId)
       .maybeSingle()
     if (error) {
-      console.error('[payments/capi-config GET] load error:', error.message)
-      return NextResponse.json(
-        { error: 'No se pudo cargar la configuración.' },
-        { status: 500 },
-      )
+      return paymentsRouteErrorResponse({
+        route: 'capi-config',
+        action: 'GET load',
+        fallbackMessage: 'No se pudo cargar la configuración.',
+        fallbackCode: 'payments_config_load_failed',
+        error,
+      })
     }
     return NextResponse.json(serializeCapiConfig((data as MetaCapiConfigRow | null) ?? null))
   } catch (err) {
-    return toErrorResponse(err)
+    if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
+      return toErrorResponse(err)
+    }
+    return paymentsRouteErrorResponse({
+      route: 'capi-config',
+      action: 'GET',
+      fallbackMessage: 'No se pudo cargar la configuración.',
+      fallbackCode: 'payments_config_load_failed',
+      error: err,
+    })
   }
 }
 
@@ -161,11 +182,13 @@ export async function PUT(request: Request) {
       .eq('account_id', ctx.accountId)
       .maybeSingle()
     if (existingErr) {
-      console.error('[payments/capi-config PUT] load error:', existingErr.message)
-      return NextResponse.json(
-        { error: 'No se pudo cargar la configuración.' },
-        { status: 500 },
-      )
+      return paymentsRouteErrorResponse({
+        route: 'capi-config',
+        action: 'PUT load existing',
+        fallbackMessage: 'No se pudo cargar la configuración.',
+        fallbackCode: 'payments_config_load_failed',
+        error: existingErr,
+      })
     }
     const existing = (existingData as MetaCapiConfigRow | null) ?? null
 
@@ -175,11 +198,21 @@ export async function PUT(request: Request) {
     if (input.access_token !== undefined) {
       try {
         patch.access_token_encrypted = encrypt(input.access_token)
-      } catch {
-        return NextResponse.json(
-          { error: 'No se pudo cifrar el token de acceso.' },
-          { status: 500 },
-        )
+      } catch (err) {
+        if (isEncryptionConfigError(err)) {
+          return paymentsEncryptionErrorResponse(
+            'capi-config',
+            'PUT encrypt access token',
+            err,
+          )
+        }
+        return paymentsRouteErrorResponse({
+          route: 'capi-config',
+          action: 'PUT encrypt access token',
+          fallbackMessage: 'No se pudo cifrar el token de acceso.',
+          fallbackCode: 'payments_config_save_failed',
+          error: err,
+        })
       }
     }
     if (input.clear_access_token) patch.access_token_encrypted = null
@@ -208,11 +241,21 @@ export async function PUT(request: Request) {
     if (input.ai_api_key !== undefined) {
       try {
         patch.ai_api_key_encrypted = encrypt(input.ai_api_key)
-      } catch {
-        return NextResponse.json(
-          { error: 'No se pudo cifrar la clave de IA.' },
-          { status: 500 },
-        )
+      } catch (err) {
+        if (isEncryptionConfigError(err)) {
+          return paymentsEncryptionErrorResponse(
+            'capi-config',
+            'PUT encrypt AI key',
+            err,
+          )
+        }
+        return paymentsRouteErrorResponse({
+          route: 'capi-config',
+          action: 'PUT encrypt AI key',
+          fallbackMessage: 'No se pudo cifrar la clave de IA.',
+          fallbackCode: 'payments_config_save_failed',
+          error: err,
+        })
       }
     }
     if (input.clear_ai_api_key) patch.ai_api_key_encrypted = null
@@ -252,11 +295,13 @@ export async function PUT(request: Request) {
         .select('*')
         .single()
       if (error) {
-        console.error('[payments/capi-config PUT] update error:', error.message)
-        return NextResponse.json(
-          { error: 'No se pudo guardar la configuración.' },
-          { status: 500 },
-        )
+        return paymentsRouteErrorResponse({
+          route: 'capi-config',
+          action: 'PUT update',
+          fallbackMessage: 'No se pudo guardar la configuración.',
+          fallbackCode: 'payments_config_save_failed',
+          error,
+        })
       }
       savedData = data
     } else {
@@ -266,11 +311,13 @@ export async function PUT(request: Request) {
         .select('*')
         .single()
       if (error) {
-        console.error('[payments/capi-config PUT] insert error:', error.message)
-        return NextResponse.json(
-          { error: 'No se pudo guardar la configuración.' },
-          { status: 500 },
-        )
+        return paymentsRouteErrorResponse({
+          route: 'capi-config',
+          action: 'PUT insert',
+          fallbackMessage: 'No se pudo guardar la configuración.',
+          fallbackCode: 'payments_config_save_failed',
+          error,
+        })
       }
       savedData = data
     }
@@ -279,6 +326,15 @@ export async function PUT(request: Request) {
       serializeCapiConfig((savedData as MetaCapiConfigRow | null) ?? null),
     )
   } catch (err) {
-    return toErrorResponse(err)
+    if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
+      return toErrorResponse(err)
+    }
+    return paymentsRouteErrorResponse({
+      route: 'capi-config',
+      action: 'PUT',
+      fallbackMessage: 'No se pudo guardar la configuración.',
+      fallbackCode: 'payments_config_save_failed',
+      error: err,
+    })
   }
 }

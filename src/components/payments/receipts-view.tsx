@@ -14,7 +14,6 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 
 import { useCan } from '@/hooks/use-can';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Accordion,
   AccordionContent,
@@ -32,9 +31,16 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Skeleton } from '@/components/dashboard/skeleton';
+import {
+  classifyPaymentsHttpFailure,
+  networkPaymentsFailure,
+  unexpectedPaymentsFailure,
+  type PaymentsApiFailure,
+} from '@/lib/payments-ui/api-error';
 import { cn } from '@/lib/utils';
 import type { ReceiptStatus } from '@/lib/payments/types';
 
+import { PaymentsFailureAlert } from './payments-failure-alert';
 import { ReceiptCard } from './receipt-card';
 import { ReceiptReviewDialogs } from './receipt-review-dialogs';
 import {
@@ -100,14 +106,6 @@ function emptyCounts(): ReceiptCounts {
       error: null,
     },
   };
-}
-
-function readApiError(data: unknown): string | null {
-  if (!data || typeof data !== 'object') return null;
-  const error = (data as { error?: unknown }).error;
-  if (typeof error !== 'string') return null;
-  const trimmed = error.trim();
-  return trimmed ? trimmed : null;
 }
 
 function buildDateParams(
@@ -278,11 +276,12 @@ export function ReceiptsView() {
   const [pagination, setPagination] = useState<ReceiptPagination | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const loadedKeyRef = useRef<string | null>(null);
-  const [listError, setListError] = useState<string | null>(null);
+  const [listError, setListError] = useState<PaymentsApiFailure | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [countsNonce, setCountsNonce] = useState(0);
   const [counts, setCounts] = useState<ReceiptCounts | null>(null);
+  const [countsLoading, setCountsLoading] = useState(true);
 
   const queryKey = `${status}|${page}|${from ?? ''}|${to ?? ''}`;
   const showLoading = loadedKey !== queryKey;
@@ -318,6 +317,7 @@ export function ReceiptsView() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const isNewQuery = loadedKeyRef.current !== queryKey;
 
     (async () => {
@@ -326,11 +326,12 @@ export function ReceiptsView() {
       try {
         const res = await fetch(`/api/payments/receipts?${listParams}`, {
           cache: 'no-store',
+          signal: controller.signal,
         });
         const data: unknown = await res.json().catch(() => null);
         if (cancelled) return;
         if (!res.ok) {
-          setListError(readApiError(data) ?? t('page.loadFailed'));
+          setListError(classifyPaymentsHttpFailure(res.status, data));
           loadedKeyRef.current = queryKey;
           setLoadedKey(queryKey);
           return;
@@ -339,10 +340,14 @@ export function ReceiptsView() {
           data && typeof data === 'object'
             ? (data as Partial<ReceiptListResponse>)
             : null;
-        const rows = Array.isArray(parsed?.receipts)
-          ? (parsed.receipts as ReceiptListRow[])
-          : [];
-        const pag = parsed?.pagination;
+        if (!parsed || !Array.isArray(parsed.receipts)) {
+          setListError(unexpectedPaymentsFailure());
+          loadedKeyRef.current = queryKey;
+          setLoadedKey(queryKey);
+          return;
+        }
+        const rows = parsed.receipts as ReceiptListRow[];
+        const pag = parsed.pagination;
         setReceipts(rows);
         setPagination({
           page:
@@ -362,8 +367,9 @@ export function ReceiptsView() {
         setLoadedKey(queryKey);
       } catch (err) {
         if (cancelled) return;
+        if ((err as { name?: string } | null)?.name === 'AbortError') return;
         console.error('[receipts] list error:', err);
-        setListError(t('toasts.networkError'));
+        setListError(networkPaymentsFailure());
         loadedKeyRef.current = queryKey;
         setLoadedKey(queryKey);
       } finally {
@@ -373,11 +379,13 @@ export function ReceiptsView() {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [listParams, queryKey, refreshNonce, t, page]);
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const base = buildDateParams(from, to);
     base.set('page', '1');
     base.set('limit', '1');
@@ -390,6 +398,7 @@ export function ReceiptsView() {
       try {
         const res = await fetch(`/api/payments/receipts?${params.toString()}`, {
           cache: 'no-store',
+          signal: controller.signal,
         });
         const data: unknown = await res.json().catch(() => null);
         if (!res.ok) return null;
@@ -406,21 +415,27 @@ export function ReceiptsView() {
     };
 
     (async () => {
-      const [all, ...byStatusValues] = await Promise.all([
-        countFor(),
-        ...COUNT_STATUSES.map((statusValue) => countFor(statusValue)),
-      ]);
-      if (cancelled) return;
-      const next = emptyCounts();
-      next.all = all;
-      COUNT_STATUSES.forEach((statusValue, index) => {
-        next.byStatus[statusValue] = byStatusValues[index] ?? null;
-      });
-      setCounts(next);
+      setCountsLoading(true);
+      try {
+        const [all, ...byStatusValues] = await Promise.all([
+          countFor(),
+          ...COUNT_STATUSES.map((statusValue) => countFor(statusValue)),
+        ]);
+        if (cancelled) return;
+        const next = emptyCounts();
+        next.all = all;
+        COUNT_STATUSES.forEach((statusValue, index) => {
+          next.byStatus[statusValue] = byStatusValues[index] ?? null;
+        });
+        setCounts(next);
+      } finally {
+        if (!cancelled) setCountsLoading(false);
+      }
     })();
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [countsNonce, from, to]);
 
@@ -454,26 +469,39 @@ export function ReceiptsView() {
 
   const review = useReceiptReview(handleUpdated);
 
-  const handleRefresh = () => {
+  const handleRetry = useCallback(() => {
+    loadedKeyRef.current = null;
+    setLoadedKey(null);
+    setListError(null);
     setRefreshNonce((n) => n + 1);
     setCountsNonce((n) => n + 1);
-  };
+  }, []);
+
+  const handleRefresh = useCallback(() => {
+    if (listError || receipts === null) {
+      handleRetry();
+      return;
+    }
+    setRefreshNonce((n) => n + 1);
+    setCountsNonce((n) => n + 1);
+  }, [handleRetry, listError, receipts]);
 
   const summary = useMemo(() => {
+    if (countsLoading) return t('page.summaryLoading');
     if (
       !counts ||
       counts.all === null ||
       counts.byStatus.pending_review === null ||
       counts.byStatus.approved === null
     ) {
-      return t('page.summaryLoading');
+      return t('page.summaryUnavailable');
     }
     return t('page.summary', {
       total: counts.all,
       pending: counts.byStatus.pending_review,
       approved: counts.byStatus.approved,
     });
-  }, [counts, t]);
+  }, [counts, countsLoading, t]);
 
   const fromLabel = from ? formatDateOnly(from, locale) : null;
   const toLabel = to ? formatDateOnly(to, locale) : null;
@@ -612,23 +640,11 @@ export function ReceiptsView() {
         {showLoading ? (
           <ReceiptsSkeleton />
         ) : listError ? (
-          <Alert
-            variant="destructive"
-            className="border-destructive/30 bg-destructive/5"
-          >
-            <AlertTitle>{t('page.loadFailed')}</AlertTitle>
-            <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span>{listError}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleRefresh}
-              >
-                {t('page.retry')}
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <PaymentsFailureAlert
+            failure={listError}
+            onRetry={handleRetry}
+            retrying={refreshing}
+          />
         ) : receipts && receipts.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @5xl:grid-cols-3 @7xl:grid-cols-4">
             {receipts.map((receipt) => (

@@ -131,6 +131,51 @@ describe('GET /api/payments/receipts', () => {
     expect(res.body.pagination).toEqual({ page: 1, limit: 20, total: 1 })
   })
 
+  it('returns an empty list for an account with no receipts', async () => {
+    const res = await get('/api/payments/receipts')
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({
+      receipts: [],
+      pagination: { page: 1, limit: 20, total: 0 },
+    })
+  })
+
+  it('returns a safe diagnostic code when the payments schema is missing', async () => {
+    const original = h.db
+    const error = {
+      code: 'PGRST205',
+      message: "Could not find the table 'public.payment_receipts' in the schema cache",
+      details: null,
+      hint: null,
+    }
+    const response = { data: null, error, count: null }
+    const query = {
+      select: () => query,
+      eq: () => query,
+      order: () => query,
+      range: () => query,
+      then: (
+        resolve: (value: typeof response) => unknown,
+        reject?: (reason: unknown) => unknown,
+      ) => Promise.resolve(response).then(resolve, reject),
+    }
+    h.db = { from: () => query } as unknown as FakeDb
+    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const res = await get('/api/payments/receipts')
+      expect(res.status).toBe(500)
+      expect(res.body).toMatchObject({ code: 'payments_schema_missing' })
+      expect(JSON.stringify(res.body)).not.toContain('public.payment_receipts')
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[payments/receipts] GET list failed'),
+        expect.objectContaining({ code: 'PGRST205' }),
+      )
+    } finally {
+      logSpy.mockRestore()
+      h.db = original
+    }
+  })
+
   it('applies status, conversation, contact, date and pagination filters', async () => {
     fakeDb.seed('payment_receipts', [
       receiptRow({
