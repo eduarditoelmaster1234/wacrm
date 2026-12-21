@@ -41,7 +41,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "receipts": "Receipts"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -60,7 +61,8 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "searchLabel": "Search contacts",
-    "searchPlaceholder": "Search contacts…"
+    "searchPlaceholder": "Search contacts…",
+    "receipts": "Receipts"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -2023,7 +2025,8 @@
       "deals": "Deals & currency",
       "inbox": "Inbox",
       "members": "Team members",
-      "api": "API keys"
+      "api": "API keys",
+      "receipts": "Meta CAPI & Receipts"
     },
     "groups": {
       "account": "Account",
@@ -2307,6 +2310,160 @@
       "textPlaceholder": "The message text to insert",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "payments": {
+      "pageTitle": "Meta CAPI & Receipts",
+      "pageDescription": "Control receipt processing, choose the AI provider, connect Meta Conversions API and define anti-fraud rules.",
+      "restrictedTitle": "Restricted access",
+      "restrictedDescription": "Only account administrators and owners can view and change the Meta CAPI and receipt settings.",
+      "loadFailed": "Could not load the configuration.",
+      "networkError": "Could not reach the server. Check your connection and try again.",
+      "retry": "Try again",
+      "card1": {
+        "title": "Receipt reader",
+        "description": "Control the automatic processing of the receipts your customers send.",
+        "enabledLabel": "Automatic processing",
+        "enabledHint": "When paused, new receipts are not analyzed or sent to Meta.",
+        "statusActive": "Active",
+        "statusPaused": "Paused",
+        "usageTitle": "Monthly usage",
+        "usageCount": "{used} of {limit} receipts used",
+        "usageReset": "Quota resets on {date}",
+        "progressLabel": "Monthly receipt quota usage",
+        "byokTitle": "Own API key (BYOK)",
+        "byokDescription": "Using your own AI API key avoids consuming the platform monthly quota."
+      },
+      "card2": {
+        "title": "AI provider",
+        "description": "Choose the model that will analyze the images and documents your customers send.",
+        "providerGroupLabel": "AI provider",
+        "providers": {
+          "platform_default": {
+            "name": "Platform default",
+            "description": "Uses the platform's available provider and master key. Consumes the monthly quota."
+          },
+          "gemini": {
+            "name": "Google Gemini",
+            "description": "Fast multimodal reading for standard receipts and PDFs."
+          },
+          "anthropic": {
+            "name": "Anthropic Claude",
+            "description": "Careful reading for complex or low-quality receipts."
+          },
+          "openai": {
+            "name": "OpenAI",
+            "description": "Multimodal vision models for receipt images and PDFs."
+          }
+        },
+        "modelLabel": "AI model",
+        "modelPlaceholder": "Default: {model}",
+        "modelPlaceholderPlatform": "Automatic (platform default)",
+        "modelHint": "Leave blank to use the provider default. You can type another compatible model.",
+        "modelHintPlatform": "Leave blank to let the platform choose. You can type a specific model.",
+        "suggestionsLabel": "Suggested models",
+        "byokLabel": "Own API key (BYOK)",
+        "byokHint": "Your key is stored encrypted and is never shown again after saving.",
+        "byokQuotaHint": "Using your own key avoids consuming the platform quota.",
+        "byokPlaceholder": "Enter your API key",
+        "byokReplacePlaceholder": "Enter a new key to replace the current one",
+        "byokConfigured": "Configured",
+        "byokNotConfigured": "Not configured",
+        "byokWillReplace": "Will be replaced on save",
+        "byokWillClear": "Will be removed on save",
+        "byokRemove": "Remove key",
+        "byokUndoRemove": "Undo"
+      },
+      "card3": {
+        "title": "Meta connection",
+        "description": "Connect your Meta account to automatically record confirmed purchase conversions.",
+        "connectionTitle": "Connection status and credentials",
+        "connectionDescription": "Configure manual access to Meta Conversions API. The connection test uses the saved credentials.",
+        "statusDisconnected": "Not configured",
+        "statusPaused": "Paused",
+        "statusActive": "Active",
+        "datasetLabel": "Dataset ID",
+        "datasetPlaceholder": "e.g. 1234567890",
+        "datasetHint": "Numeric identifier of the Meta dataset that will receive Purchase events.",
+        "datasetInvalid": "Dataset ID must contain only digits.",
+        "tokenLabel": "Access token",
+        "tokenPlaceholder": "Enter the Meta access token",
+        "tokenReplacePlaceholder": "Enter a new token to replace the current one",
+        "tokenConfigured": "Configured",
+        "tokenNotConfigured": "Not configured",
+        "tokenWillReplace": "Will be replaced on save",
+        "tokenWillClear": "Will be removed on save",
+        "tokenRemove": "Remove token",
+        "tokenUndoRemove": "Undo",
+        "tokenHint": "The token is stored encrypted and is never shown again after saving.",
+        "testEventLabel": "Test event code",
+        "testEventPlaceholder": "e.g. TEST12345",
+        "testEventHint": "Optional. Meta shows test events in Events Manager under this code.",
+        "testButton": "Test connection with Meta",
+        "testing": "Testing…",
+        "testSuccessTitle": "Connection verified",
+        "testSuccessDescription": "Meta responded for dataset {dataset}.",
+        "testSuccessDescriptionNamed": "Meta responded for dataset {name} ({dataset}).",
+        "testEventSent": "Test event sent (code {code}).",
+        "testFailedTitle": "Could not verify the connection",
+        "testNetworkError": "Could not reach the server to test the connection.",
+        "testNeedsSavedCredentials": "Save a Dataset ID and access token before testing.",
+        "testSavedHint": "Uses the saved configuration. Save your changes before testing new credentials.",
+        "enableRequiresCredentials": "To enable the integration, configure a Dataset ID and access token.",
+        "embeddedTitle": "Meta Embedded Signup",
+        "embeddedBadge": "Upcoming",
+        "embeddedDescription": "This space is ready for the official Meta Embedded Signup flow. For now, the connection is configured manually with the Dataset ID and access token above.",
+        "signupFutureTitle": "Automatic connection",
+        "signupFutureDescription": "Soon you will be able to connect your Meta Business account from here without copying credentials."
+      },
+      "card4": {
+        "title": "Approval & security",
+        "description": "Define how receipts are validated before a conversion is recorded.",
+        "modeGroupLabel": "Approval mode",
+        "modes": {
+          "manual": {
+            "name": "Manual approval",
+            "description": "An agent reviews every receipt before approving it and sending it to Meta."
+          },
+          "auto": {
+            "name": "Automatic approval",
+            "description": "Receipts that pass validation rules can be approved automatically."
+          }
+        },
+        "fields": {
+          "currency": "Default currency",
+          "currencyHint": "Used for corrected amounts and Meta events when the receipt does not specify one.",
+          "currencyInvalid": "Select a valid 3-letter currency code.",
+          "maxAge": "Maximum receipt age",
+          "maxAgeSuffix": "hours",
+          "maxAgeHint": "Between 1 and 720 hours.",
+          "maxAgeInvalid": "Enter a whole number between 1 and 720.",
+          "minConfidence": "Minimum AI confidence",
+          "minConfidenceHint": "Between 0 and 1, e.g. 0.75.",
+          "minConfidenceInvalid": "Enter a value between 0 and 1."
+        },
+        "aliases": {
+          "label": "Allowed aliases, CBU or CVU",
+          "description": "Receipts whose receiving alias does not match this list require review.",
+          "placeholder": "Alias, CBU or CVU",
+          "add": "Add alias",
+          "empty": "No aliases added yet.",
+          "remove": "Remove {value}",
+          "duplicate": "This alias is already in the list.",
+          "maxReached": "You have reached the maximum of 200 aliases."
+        }
+      },
+      "saveBar": {
+        "unsaved": "Unsaved changes",
+        "saved": "All changes saved",
+        "justSaved": "Changes saved",
+        "discard": "Discard",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "saveSuccess": "Configuration saved.",
+        "saveFailed": "Could not save the configuration.",
+        "saveNetworkError": "Could not reach the server. Check your connection and try again.",
+        "validationFailed": "Review the marked fields before saving."
+      }
     }
   },
   "SignupPage": {
@@ -3039,6 +3196,176 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    }
+  },
+  "Receipts": {
+    "page": {
+      "title": "Receipts",
+      "summary": "{total, plural, =0 {No receipts} =1 {1 receipt} other {# receipts}} · {pending, plural, =0 {0 pending} =1 {1 pending} other {# pending}} · {approved, plural, =0 {0 approved} =1 {1 approved} other {# approved}}",
+      "summaryLoading": "Loading activity…",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "dateFilter": "Date range",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "clear": "Clear",
+      "clearFilters": "Clear filters",
+      "clearDateFilter": "Remove date filter",
+      "dateInvalid": "The start date must be before the end date.",
+      "activeDateFrom": "From {date}",
+      "activeDateTo": "Until {date}",
+      "statusFilterLabel": "Filter receipts by status",
+      "loadFailed": "Could not load receipts.",
+      "retry": "Try again",
+      "emptyTitle": "No receipts yet",
+      "emptyDescription": "Receipts your customers send will appear here after they are detected.",
+      "emptyFilteredTitle": "No receipts match these filters",
+      "emptyFilteredDescription": "Try another status or clear the date filter.",
+      "pagination": "Page {page} of {totalPages}",
+      "previous": "Previous",
+      "next": "Next",
+      "howItWorks": "How it works",
+      "howItWorksSteps": {
+        "detect": "Receipt detection",
+        "detectDesc": "Images and PDFs received in WhatsApp are detected and queued for analysis.",
+        "duplicate": "Duplicate check",
+        "duplicateDesc": "The file hash and operation ID are compared against existing receipts.",
+        "ai": "AI reading",
+        "aiDesc": "The selected model extracts amount, currency, sender, receiver, date and operation ID.",
+        "fraud": "Anti-fraud validation",
+        "fraudDesc": "Aliases, age, confidence and visual tampering signals are checked against your rules.",
+        "review": "Review or approval",
+        "reviewDesc": "Receipts are approved automatically or by an agent, with the amount corrected if needed.",
+        "capi": "Meta CAPI delivery",
+        "capiDesc": "Approved purchases are sent to the Meta Conversions API with a stable event ID."
+      }
+    },
+    "statuses": {
+      "all": "All",
+      "processing": "Processing",
+      "pending_review": "Pending",
+      "suspect_fake": "Suspicious",
+      "approved": "Approved",
+      "duplicate": "Duplicate",
+      "rejected": "Rejected",
+      "error": "Error"
+    },
+    "capi": {
+      "sent": "Sent",
+      "pending": "Pending",
+      "error": "Retry pending",
+      "permanent_error": "Permanent error",
+      "not_sent": "Not sent"
+    },
+    "card": {
+      "amountMissing": "No amount",
+      "currencyMissing": "Currency not detected",
+      "dateMissing": "Date not detected",
+      "senderLabel": "Sender",
+      "senderMissing": "Sender not detected",
+      "bankLabel": "Bank or wallet",
+      "bankMissing": "Not detected",
+      "receiverLabel": "Receiver",
+      "operation": "Operation",
+      "receiverAlias": "Receiver",
+      "confidence": "AI confidence",
+      "capi": "Meta CAPI",
+      "notAvailable": "Not detected",
+      "confidenceMissing": "No score",
+      "duplicateTitle": "Possible duplicate",
+      "duplicateDescription": "This receipt matches another receipt already registered.",
+      "tamperingTitle": "Possible manipulation",
+      "rejectionReason": "Rejection reason",
+      "pendingReason": "Review reason",
+      "processingError": "Processing error"
+    },
+    "actions": {
+      "approve": "Approve",
+      "editAmount": "Edit amount",
+      "reject": "Reject",
+      "retryCapi": "Retry CAPI",
+      "retrying": "Retrying…"
+    },
+    "dialogs": {
+      "approveTitle": "Approve receipt",
+      "approveWithAmountTitle": "Approve with corrected amount",
+      "approveDescription": "Confirm the amount before sending the purchase conversion to Meta.",
+      "amountLabel": "Amount ({currency})",
+      "amountLabelNoCurrency": "Amount",
+      "amountHint": "You can correct the amount extracted by the AI before approving.",
+      "amountRequired": "Enter an amount to approve this receipt.",
+      "approveConfirm": "Approve",
+      "approving": "Approving…",
+      "rejectTitle": "Reject receipt",
+      "rejectDescription": "The receipt will not be sent to Meta. You can add an optional reason.",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "e.g. The amount does not match the transfer.",
+      "rejectConfirm": "Reject receipt",
+      "rejecting": "Rejecting…",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "approved": "Receipt approved. Sending conversion to Meta.",
+      "rejected": "Receipt rejected.",
+      "retryScheduled": "Meta CAPI retry scheduled.",
+      "actionFailed": "Could not complete the action.",
+      "networkError": "Could not reach the server."
+    },
+    "alerts": {
+      "reasons": {
+        "not_a_receipt": "The file does not look like a payment receipt.",
+        "duplicate_operation": "Another purchase already uses the same operation ID.",
+        "duplicate_file": "The same file was already received before.",
+        "visual_tampering": "Visual signs of manipulation were detected.",
+        "manual_approval_required": "Waiting for manual approval.",
+        "low_confidence": "AI confidence is below the minimum threshold.",
+        "receiver_not_configured": "No allowed receiver aliases are configured.",
+        "receiver_mismatch": "The receiving alias does not match the allowed list.",
+        "missing_amount": "The amount could not be extracted.",
+        "missing_currency": "The currency could not be extracted.",
+        "missing_receiver": "The receiver could not be extracted.",
+        "missing_operation_id": "The operation ID could not be extracted.",
+        "missing_receipt_date": "The receipt date could not be extracted.",
+        "invalid_amount": "The extracted amount is invalid.",
+        "invalid_currency": "The extracted currency is invalid.",
+        "invalid_receipt_date": "The receipt date is invalid.",
+        "receipt_date_in_future": "The receipt date is in the future.",
+        "receipt_too_old": "The receipt is older than the allowed age.",
+        "visual_tampering_flags": "Visual tampering signals require manual review."
+      },
+      "flags": {
+        "inconsistent_typography": "Inconsistent typography",
+        "misaligned_numbers": "Misaligned numbers",
+        "editing_artifacts": "Editing artifacts",
+        "amount_inconsistency": "Amount inconsistency",
+        "implausible_date": "Implausible date",
+        "overlapping_fields": "Overlapping fields",
+        "suspicious_visual_elements": "Suspicious visual elements",
+        "contradictory_information": "Contradictory information"
+      },
+      "errors": {
+        "provider_not_configured": "The AI provider is not configured.",
+        "invalid_key": "The AI API key is invalid.",
+        "rate_limited": "The provider rate limit was reached.",
+        "timeout": "The AI provider timed out.",
+        "network_error": "Could not reach the AI provider.",
+        "provider_unavailable": "The AI provider is unavailable.",
+        "malformed_response": "The AI response could not be read.",
+        "provider_refused": "The AI provider refused the request.",
+        "unsupported_file_type": "Unsupported file type.",
+        "file_too_large": "The file is too large.",
+        "mime_mismatch": "The file content does not match its type.",
+        "quota_exceeded": "The monthly receipt quota was exceeded.",
+        "quota_not_configured": "The account has no receipt quota configured.",
+        "feature_disabled": "The receipt reader is disabled for this account.",
+        "provider_error": "The AI provider returned an error.",
+        "media_download_failed": "The receipt file could not be downloaded."
+      }
+    },
+    "inbox": {
+      "sectionLabel": "Conversation receipts",
+      "title": "Receipts"
     }
   }
 }

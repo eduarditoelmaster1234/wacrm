@@ -30,6 +30,7 @@ import { avatarTone } from "@/components/ui/avatar-tone";
 const pageTitles: Record<string, string> = {
   "/dashboard": "dashboard",
   "/inbox": "inbox",
+  "/receipts": "receipts",
   "/notifications": "notifications",
   "/contacts": "contacts",
   "/pipelines": "pipelines",

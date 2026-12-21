@@ -41,7 +41,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "receipts": "Comprovantes"
   },
   "Header": {
     "dashboard": "Painel",
@@ -60,7 +61,8 @@
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
     "searchLabel": "Buscar contatos",
-    "searchPlaceholder": "Buscar contatos…"
+    "searchPlaceholder": "Buscar contatos…",
+    "receipts": "Comprovantes"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -2023,7 +2025,8 @@
       "deals": "Negócios e moeda",
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
-      "api": "Chaves de API"
+      "api": "Chaves de API",
+      "receipts": "Meta CAPI e Comprovantes"
     },
     "groups": {
       "account": "Conta",
@@ -2307,6 +2310,160 @@
       "textPlaceholder": "O texto da mensagem a inserir",
       "cancel": "Cancelar",
       "save": "Salvar"
+    },
+    "payments": {
+      "pageTitle": "Meta CAPI e Comprovantes",
+      "pageDescription": "Controle o processamento de comprovantes, escolha o provedor de IA, conecte a Meta Conversions API e defina as regras antifraude.",
+      "restrictedTitle": "Acesso restrito",
+      "restrictedDescription": "Somente administradores e proprietários da conta podem ver e alterar as configurações de Meta CAPI e comprovantes.",
+      "loadFailed": "Não foi possível carregar a configuração.",
+      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+      "retry": "Tentar novamente",
+      "card1": {
+        "title": "Leitor de comprovantes",
+        "description": "Controle o processamento automático dos comprovantes enviados pelos seus clientes.",
+        "enabledLabel": "Processamento automático",
+        "enabledHint": "Quando pausado, novos comprovantes não são analisados nem enviados à Meta.",
+        "statusActive": "Ativo",
+        "statusPaused": "Pausado",
+        "usageTitle": "Consumo mensal",
+        "usageCount": "{used} de {limit} comprovantes usados",
+        "usageReset": "A cota é renovada em {date}",
+        "progressLabel": "Uso da cota mensal de comprovantes",
+        "byokTitle": "API Key própria (BYOK)",
+        "byokDescription": "Usar uma chave de API própria evita consumir a cota mensal da plataforma."
+      },
+      "card2": {
+        "title": "Provedor de inteligência artificial",
+        "description": "Selecione o modelo que analisará as imagens e documentos enviados pelos seus clientes.",
+        "providerGroupLabel": "Provedor de inteligência artificial",
+        "providers": {
+          "platform_default": {
+            "name": "Padrão da plataforma",
+            "description": "Usa o provedor disponível da plataforma e sua chave mestra. Consome a cota mensal."
+          },
+          "gemini": {
+            "name": "Google Gemini",
+            "description": "Leitura multimodal rápida para comprovantes e PDFs comuns."
+          },
+          "anthropic": {
+            "name": "Anthropic Claude",
+            "description": "Leitura cuidadosa para comprovantes complexos ou de baixa qualidade."
+          },
+          "openai": {
+            "name": "OpenAI",
+            "description": "Modelos de visão multimodal para imagens e PDFs de comprovantes."
+          }
+        },
+        "modelLabel": "Modelo de IA",
+        "modelPlaceholder": "Padrão: {model}",
+        "modelPlaceholderPlatform": "Automático (padrão da plataforma)",
+        "modelHint": "Deixe em branco para usar o modelo padrão do provedor. Você também pode digitar outro modelo compatível.",
+        "modelHintPlatform": "Deixe em branco para a plataforma escolher. Você pode digitar um modelo específico.",
+        "suggestionsLabel": "Modelos sugeridos",
+        "byokLabel": "Chave de API própria (BYOK)",
+        "byokHint": "A chave é armazenada criptografada e nunca é exibida novamente após salvar.",
+        "byokQuotaHint": "Usar uma chave própria evita consumir a cota da plataforma.",
+        "byokPlaceholder": "Digite sua chave de API",
+        "byokReplacePlaceholder": "Digite uma nova chave para substituir a atual",
+        "byokConfigured": "Configurada",
+        "byokNotConfigured": "Não configurada",
+        "byokWillReplace": "Será substituída ao salvar",
+        "byokWillClear": "Será removida ao salvar",
+        "byokRemove": "Remover chave",
+        "byokUndoRemove": "Desfazer"
+      },
+      "card3": {
+        "title": "Conexão com a Meta",
+        "description": "Conecte sua conta da Meta para registrar automaticamente as conversões de compras confirmadas.",
+        "connectionTitle": "Status e credenciais da conexão",
+        "connectionDescription": "Configure o acesso manual à Meta Conversions API. O teste de conexão usa as credenciais salvas.",
+        "statusDisconnected": "Não configurado",
+        "statusPaused": "Pausado",
+        "statusActive": "Ativo",
+        "datasetLabel": "Dataset ID",
+        "datasetPlaceholder": "Ex. 1234567890",
+        "datasetHint": "Identificador numérico do dataset da Meta que receberá os eventos Purchase.",
+        "datasetInvalid": "O Dataset ID deve conter apenas números.",
+        "tokenLabel": "Token de acesso",
+        "tokenPlaceholder": "Digite o token de acesso da Meta",
+        "tokenReplacePlaceholder": "Digite um novo token para substituir o atual",
+        "tokenConfigured": "Configurado",
+        "tokenNotConfigured": "Não configurado",
+        "tokenWillReplace": "Será substituído ao salvar",
+        "tokenWillClear": "Será removido ao salvar",
+        "tokenRemove": "Remover token",
+        "tokenUndoRemove": "Desfazer",
+        "tokenHint": "O token é armazenado criptografado e nunca é exibido novamente após salvar.",
+        "testEventLabel": "Código do evento de teste",
+        "testEventPlaceholder": "Ex. TEST12345",
+        "testEventHint": "Opcional. A Meta mostra os eventos de teste no Events Manager com este código.",
+        "testButton": "Testar conexão com a Meta",
+        "testing": "Testando…",
+        "testSuccessTitle": "Conexão verificada",
+        "testSuccessDescription": "A Meta respondeu para o dataset {dataset}.",
+        "testSuccessDescriptionNamed": "A Meta respondeu para o dataset {name} ({dataset}).",
+        "testEventSent": "Evento de teste enviado (código {code}).",
+        "testFailedTitle": "Não foi possível verificar a conexão",
+        "testNetworkError": "Não foi possível conectar ao servidor para testar a conexão.",
+        "testNeedsSavedCredentials": "Salve um Dataset ID e um token de acesso antes de testar.",
+        "testSavedHint": "Usa a configuração salva. Salve as alterações antes de testar novas credenciais.",
+        "enableRequiresCredentials": "Para habilitar a integração, configure um Dataset ID e um token de acesso.",
+        "embeddedTitle": "Meta Embedded Signup",
+        "embeddedBadge": "Em breve",
+        "embeddedDescription": "Este espaço está pronto para o fluxo oficial de Meta Embedded Signup. Por enquanto, a conexão é configurada manualmente com o Dataset ID e o token de acesso acima.",
+        "signupFutureTitle": "Conexão automática",
+        "signupFutureDescription": "Em breve você poderá conectar sua conta Meta Business por aqui sem copiar credenciais."
+      },
+      "card4": {
+        "title": "Aprovação e segurança",
+        "description": "Defina como os comprovantes são validados antes de registrar uma conversão.",
+        "modeGroupLabel": "Modo de aprovação",
+        "modes": {
+          "manual": {
+            "name": "Aprovação manual",
+            "description": "Um agente revisa cada comprovante antes de aprová-lo e enviá-lo à Meta."
+          },
+          "auto": {
+            "name": "Aprovação automática",
+            "description": "Os comprovantes que passarem nas regras de validação podem ser aprovados automaticamente."
+          }
+        },
+        "fields": {
+          "currency": "Moeda padrão",
+          "currencyHint": "Usada para corrigir valores e nos eventos da Meta quando o comprovante não informa moeda.",
+          "currencyInvalid": "Selecione um código de moeda válido de 3 letras.",
+          "maxAge": "Idade máxima do comprovante",
+          "maxAgeSuffix": "horas",
+          "maxAgeHint": "Entre 1 e 720 horas.",
+          "maxAgeInvalid": "Digite um número inteiro entre 1 e 720.",
+          "minConfidence": "Confiança mínima da IA",
+          "minConfidenceHint": "Entre 0 e 1, por exemplo 0.75.",
+          "minConfidenceInvalid": "Digite um valor entre 0 e 1."
+        },
+        "aliases": {
+          "label": "Aliases, CBU ou CVU permitidos",
+          "description": "Comprovantes cujo alias recebedor não corresponda a esta lista exigem revisão.",
+          "placeholder": "Alias, CBU ou CVU",
+          "add": "Adicionar alias",
+          "empty": "Nenhum alias adicionado ainda.",
+          "remove": "Remover {value}",
+          "duplicate": "Esse alias já está na lista.",
+          "maxReached": "Você atingiu o máximo de 200 aliases."
+        }
+      },
+      "saveBar": {
+        "unsaved": "Alterações pendentes",
+        "saved": "Sem alterações pendentes",
+        "justSaved": "Alterações salvas",
+        "discard": "Descartar",
+        "save": "Salvar alterações",
+        "saving": "Salvando…",
+        "saveSuccess": "Configuração salva.",
+        "saveFailed": "Não foi possível salvar a configuração.",
+        "saveNetworkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+        "validationFailed": "Revise os campos marcados antes de salvar."
+      }
     }
   },
   "SignupPage": {
@@ -3039,6 +3196,176 @@
       "submitFailed": "Falha ao enviar o modelo.",
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
+    }
+  },
+  "Receipts": {
+    "page": {
+      "title": "Comprovantes",
+      "summary": "{total, plural, =0 {Sem comprovantes} =1 {1 comprovante} other {# comprovantes}} · {pending, plural, =0 {0 pendentes} =1 {1 pendente} other {# pendentes}} · {approved, plural, =0 {0 aprovados} =1 {1 aprovado} other {# aprovados}}",
+      "summaryLoading": "Carregando atividade…",
+      "refresh": "Atualizar",
+      "refreshing": "Atualizando…",
+      "dateFilter": "Intervalo de datas",
+      "from": "De",
+      "to": "Até",
+      "apply": "Aplicar",
+      "clear": "Limpar",
+      "clearFilters": "Limpar filtros",
+      "clearDateFilter": "Remover filtro de datas",
+      "dateInvalid": "A data inicial deve ser anterior à data final.",
+      "activeDateFrom": "De {date}",
+      "activeDateTo": "Até {date}",
+      "statusFilterLabel": "Filtrar comprovantes por status",
+      "loadFailed": "Não foi possível carregar os comprovantes.",
+      "retry": "Tentar novamente",
+      "emptyTitle": "Ainda não há comprovantes",
+      "emptyDescription": "Os comprovantes enviados pelos seus clientes aparecerão aqui quando forem detectados.",
+      "emptyFilteredTitle": "Nenhum comprovante corresponde a estes filtros",
+      "emptyFilteredDescription": "Tente outro status ou remova o filtro de datas.",
+      "pagination": "Página {page} de {totalPages}",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "howItWorks": "Como funciona",
+      "howItWorksSteps": {
+        "detect": "Detecção do comprovante",
+        "detectDesc": "Imagens e PDFs recebidos pelo WhatsApp são detectados e colocados na fila para análise.",
+        "duplicate": "Verificação de duplicados",
+        "duplicateDesc": "O hash do arquivo e o ID da operação são comparados com comprovantes existentes.",
+        "ai": "Leitura com IA",
+        "aiDesc": "O modelo selecionado extrai valor, moeda, remetente, destinatário, data e ID da operação.",
+        "fraud": "Validação antifraude",
+        "fraudDesc": "Aliases, idade, confiança e sinais de adulteração visual são verificados com suas regras.",
+        "review": "Revisão ou aprovação",
+        "reviewDesc": "Os comprovantes são aprovados automaticamente ou por um agente, com o valor corrigido se necessário.",
+        "capi": "Envio para Meta CAPI",
+        "capiDesc": "As compras aprovadas são enviadas à Meta Conversions API com um ID de evento estável."
+      }
+    },
+    "statuses": {
+      "all": "Todos",
+      "processing": "Processando",
+      "pending_review": "Pendentes",
+      "suspect_fake": "Suspeitos",
+      "approved": "Aprovados",
+      "duplicate": "Duplicados",
+      "rejected": "Rejeitados",
+      "error": "Erros"
+    },
+    "capi": {
+      "sent": "Enviado",
+      "pending": "Pendente",
+      "error": "Reenvio pendente",
+      "permanent_error": "Erro permanente",
+      "not_sent": "Não enviado"
+    },
+    "card": {
+      "amountMissing": "Sem valor",
+      "currencyMissing": "Moeda não detectada",
+      "dateMissing": "Data não detectada",
+      "senderLabel": "Remetente",
+      "senderMissing": "Remetente não detectado",
+      "bankLabel": "Banco ou carteira",
+      "bankMissing": "Não detectado",
+      "receiverLabel": "Destinatário",
+      "operation": "Operação",
+      "receiverAlias": "Destinatário",
+      "confidence": "Confiança da IA",
+      "capi": "Meta CAPI",
+      "notAvailable": "Não detectado",
+      "confidenceMissing": "Sem pontuação",
+      "duplicateTitle": "Possível duplicado",
+      "duplicateDescription": "Este comprovante corresponde a outro já registrado.",
+      "tamperingTitle": "Possível manipulação",
+      "rejectionReason": "Motivo da rejeição",
+      "pendingReason": "Motivo da revisão",
+      "processingError": "Erro de processamento"
+    },
+    "actions": {
+      "approve": "Aprovar",
+      "editAmount": "Editar valor",
+      "reject": "Rejeitar",
+      "retryCapi": "Reenviar CAPI",
+      "retrying": "Reenviando…"
+    },
+    "dialogs": {
+      "approveTitle": "Aprovar comprovante",
+      "approveWithAmountTitle": "Aprovar com valor corrigido",
+      "approveDescription": "Confirme o valor antes de enviar a conversão de compra à Meta.",
+      "amountLabel": "Valor ({currency})",
+      "amountLabelNoCurrency": "Valor",
+      "amountHint": "Você pode corrigir o valor extraído pela IA antes de aprovar.",
+      "amountRequired": "Digite um valor para aprovar este comprovante.",
+      "approveConfirm": "Aprovar",
+      "approving": "Aprovando…",
+      "rejectTitle": "Rejeitar comprovante",
+      "rejectDescription": "O comprovante não será enviado à Meta. Você pode adicionar um motivo opcional.",
+      "reasonLabel": "Motivo (opcional)",
+      "reasonPlaceholder": "Ex. O valor não corresponde à transferência.",
+      "rejectConfirm": "Rejeitar comprovante",
+      "rejecting": "Rejeitando…",
+      "cancel": "Cancelar"
+    },
+    "toasts": {
+      "approved": "Comprovante aprovado. Enviando conversão à Meta.",
+      "rejected": "Comprovante rejeitado.",
+      "retryScheduled": "Reenvio da Meta CAPI agendado.",
+      "actionFailed": "Não foi possível concluir a ação.",
+      "networkError": "Não foi possível conectar ao servidor."
+    },
+    "alerts": {
+      "reasons": {
+        "not_a_receipt": "O arquivo não parece um comprovante de pagamento.",
+        "duplicate_operation": "Outra compra já usa o mesmo ID de operação.",
+        "duplicate_file": "O mesmo arquivo já foi recebido anteriormente.",
+        "visual_tampering": "Foram detectados sinais visuais de manipulação.",
+        "manual_approval_required": "Aguardando aprovação manual.",
+        "low_confidence": "A confiança da IA está abaixo do mínimo.",
+        "receiver_not_configured": "Nenhum alias de recebedor permitido está configurado.",
+        "receiver_mismatch": "O alias do recebedor não corresponde à lista permitida.",
+        "missing_amount": "Não foi possível extrair o valor.",
+        "missing_currency": "Não foi possível extrair a moeda.",
+        "missing_receiver": "Não foi possível extrair o destinatário.",
+        "missing_operation_id": "Não foi possível extrair o ID da operação.",
+        "missing_receipt_date": "Não foi possível extrair a data do comprovante.",
+        "invalid_amount": "O valor extraído é inválido.",
+        "invalid_currency": "A moeda extraída é inválida.",
+        "invalid_receipt_date": "A data do comprovante é inválida.",
+        "receipt_date_in_future": "A data do comprovante está no futuro.",
+        "receipt_too_old": "O comprovante excede a idade permitida.",
+        "visual_tampering_flags": "Sinais de adulteração visual exigem revisão manual."
+      },
+      "flags": {
+        "inconsistent_typography": "Tipografia inconsistente",
+        "misaligned_numbers": "Números desalinhados",
+        "editing_artifacts": "Indícios de edição",
+        "amount_inconsistency": "Inconsistência no valor",
+        "implausible_date": "Data improvável",
+        "overlapping_fields": "Campos sobrepostos",
+        "suspicious_visual_elements": "Elementos visuais suspeitos",
+        "contradictory_information": "Informação contraditória"
+      },
+      "errors": {
+        "provider_not_configured": "O provedor de IA não está configurado.",
+        "invalid_key": "A chave de API de IA é inválida.",
+        "rate_limited": "O limite de requisições do provedor foi atingido.",
+        "timeout": "O provedor de IA demorou demais para responder.",
+        "network_error": "Não foi possível conectar ao provedor de IA.",
+        "provider_unavailable": "O provedor de IA está indisponível.",
+        "malformed_response": "Não foi possível ler a resposta da IA.",
+        "provider_refused": "O provedor de IA recusou a solicitação.",
+        "unsupported_file_type": "Tipo de arquivo não suportado.",
+        "file_too_large": "O arquivo é grande demais.",
+        "mime_mismatch": "O conteúdo do arquivo não corresponde ao seu tipo.",
+        "quota_exceeded": "A cota mensal de comprovantes foi excedida.",
+        "quota_not_configured": "A conta não tem cota de comprovantes configurada.",
+        "feature_disabled": "O leitor de comprovantes está desabilitado para esta conta.",
+        "provider_error": "O provedor de IA retornou um erro.",
+        "media_download_failed": "Não foi possível baixar o arquivo do comprovante."
+      }
+    },
+    "inbox": {
+      "sectionLabel": "Comprovantes da conversa",
+      "title": "Comprovantes"
     }
   }
 }

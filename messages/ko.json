@@ -41,7 +41,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "receipts": "영수증"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -60,7 +61,8 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "searchLabel": "연락처 검색",
-    "searchPlaceholder": "연락처 검색…"
+    "searchPlaceholder": "연락처 검색…",
+    "receipts": "영수증"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -2023,7 +2025,8 @@
       "deals": "딜 & 통화",
       "inbox": "인박스",
       "members": "팀원",
-      "api": "API 키"
+      "api": "API 키",
+      "receipts": "Meta CAPI 및 영수증"
     },
     "groups": {
       "account": "계정",
@@ -2307,6 +2310,160 @@
       "textPlaceholder": "삽입할 메시지 텍스트",
       "cancel": "취소",
       "save": "저장"
+    },
+    "payments": {
+      "pageTitle": "Meta CAPI 및 영수증",
+      "pageDescription": "영수증 처리를 제어하고, AI 제공업체를 선택하고, Meta Conversions API를 연결하고, 사기 방지 규칙을 정의하세요.",
+      "restrictedTitle": "접근 제한",
+      "restrictedDescription": "계정 관리자와 소유자만 Meta CAPI 및 영수증 설정을 보고 변경할 수 있습니다.",
+      "loadFailed": "구성을 불러오지 못했습니다.",
+      "networkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요.",
+      "retry": "다시 시도",
+      "card1": {
+        "title": "영수증 리더",
+        "description": "고객이 보낸 영수증의 자동 처리를 제어합니다.",
+        "enabledLabel": "자동 처리",
+        "enabledHint": "일시 중지하면 새 영수증이 분석되거나 Meta로 전송되지 않습니다.",
+        "statusActive": "활성",
+        "statusPaused": "일시 중지",
+        "usageTitle": "월간 사용량",
+        "usageCount": "{used}/{limit}개 영수증 사용",
+        "usageReset": "{date}에 할당량이 갱신됩니다",
+        "progressLabel": "월간 영수증 할당량 사용량",
+        "byokTitle": "자체 API 키(BYOK)",
+        "byokDescription": "자체 AI API 키를 사용하면 플랫폼의 월간 할당량을 소모하지 않습니다."
+      },
+      "card2": {
+        "title": "AI 제공업체",
+        "description": "고객이 보낸 이미지와 문서를 분석할 모델을 선택하세요.",
+        "providerGroupLabel": "AI 제공업체",
+        "providers": {
+          "platform_default": {
+            "name": "플랫폼 기본값",
+            "description": "플랫폼에서 사용 가능한 제공업체와 마스터 키를 사용합니다. 월간 할당량을 소모합니다."
+          },
+          "gemini": {
+            "name": "Google Gemini",
+            "description": "일반 영수증과 PDF를 위한 빠른 멀티모달 판독."
+          },
+          "anthropic": {
+            "name": "Anthropic Claude",
+            "description": "복잡하거나 품질이 낮은 영수증을 위한 신중한 판독."
+          },
+          "openai": {
+            "name": "OpenAI",
+            "description": "영수증 이미지와 PDF를 위한 멀티모달 비전 모델."
+          }
+        },
+        "modelLabel": "AI 모델",
+        "modelPlaceholder": "기본값: {model}",
+        "modelPlaceholderPlatform": "자동(플랫폼 기본값)",
+        "modelHint": "비워 두면 제공업체 기본 모델을 사용합니다. 다른 호환 모델을 직접 입력할 수도 있습니다.",
+        "modelHintPlatform": "비워 두면 플랫폼이 선택합니다. 특정 모델을 입력할 수도 있습니다.",
+        "suggestionsLabel": "추천 모델",
+        "byokLabel": "자체 API 키(BYOK)",
+        "byokHint": "키는 암호화되어 저장되며 저장 후 다시 표시되지 않습니다.",
+        "byokQuotaHint": "자체 키를 사용하면 플랫폼 할당량을 소모하지 않습니다.",
+        "byokPlaceholder": "API 키를 입력하세요",
+        "byokReplacePlaceholder": "현재 키를 교체할 새 키를 입력하세요",
+        "byokConfigured": "설정됨",
+        "byokNotConfigured": "설정 안 됨",
+        "byokWillReplace": "저장 시 교체됩니다",
+        "byokWillClear": "저장 시 삭제됩니다",
+        "byokRemove": "키 삭제",
+        "byokUndoRemove": "실행 취소"
+      },
+      "card3": {
+        "title": "Meta 연결",
+        "description": "확인된 구매 전환을 자동으로 기록하도록 Meta 계정을 연결하세요.",
+        "connectionTitle": "연결 상태 및 자격 증명",
+        "connectionDescription": "Meta Conversions API에 수동으로 접근하도록 구성합니다. 연결 테스트에는 저장된 자격 증명이 사용됩니다.",
+        "statusDisconnected": "설정 안 됨",
+        "statusPaused": "일시 중지",
+        "statusActive": "활성",
+        "datasetLabel": "Dataset ID",
+        "datasetPlaceholder": "예: 1234567890",
+        "datasetHint": "Purchase 이벤트를 수신할 Meta 데이터셋의 숫자 식별자입니다.",
+        "datasetInvalid": "Dataset ID는 숫자만 포함해야 합니다.",
+        "tokenLabel": "액세스 토큰",
+        "tokenPlaceholder": "Meta 액세스 토큰을 입력하세요",
+        "tokenReplacePlaceholder": "현재 토큰을 교체할 새 토큰을 입력하세요",
+        "tokenConfigured": "설정됨",
+        "tokenNotConfigured": "설정 안 됨",
+        "tokenWillReplace": "저장 시 교체됩니다",
+        "tokenWillClear": "저장 시 삭제됩니다",
+        "tokenRemove": "토큰 삭제",
+        "tokenUndoRemove": "실행 취소",
+        "tokenHint": "토큰은 암호화되어 저장되며 저장 후 다시 표시되지 않습니다.",
+        "testEventLabel": "테스트 이벤트 코드",
+        "testEventPlaceholder": "예: TEST12345",
+        "testEventHint": "선택 사항입니다. Meta는 이 코드로 Events Manager에 테스트 이벤트를 표시합니다.",
+        "testButton": "Meta 연결 테스트",
+        "testing": "테스트 중…",
+        "testSuccessTitle": "연결 확인됨",
+        "testSuccessDescription": "Meta가 데이터셋 {dataset}에 응답했습니다.",
+        "testSuccessDescriptionNamed": "Meta가 데이터셋 {name} ({dataset})에 응답했습니다.",
+        "testEventSent": "테스트 이벤트 전송됨(코드 {code}).",
+        "testFailedTitle": "연결을 확인하지 못했습니다",
+        "testNetworkError": "연결 테스트를 위해 서버에 연결하지 못했습니다.",
+        "testNeedsSavedCredentials": "테스트하기 전에 Dataset ID와 액세스 토큰을 저장하세요.",
+        "testSavedHint": "저장된 구성을 사용합니다. 새 자격 증명을 테스트하기 전에 변경 사항을 저장하세요.",
+        "enableRequiresCredentials": "통합을 활성화하려면 Dataset ID와 액세스 토큰을 구성하세요.",
+        "embeddedTitle": "Meta Embedded Signup",
+        "embeddedBadge": "예정",
+        "embeddedDescription": "이 영역은 공식 Meta Embedded Signup 흐름을 위해 준비되어 있습니다. 현재는 위의 Dataset ID와 액세스 토큰으로 수동 연결을 구성합니다.",
+        "signupFutureTitle": "자동 연결",
+        "signupFutureDescription": "곧 자격 증명을 복사하지 않고도 이곳에서 Meta Business 계정을 연결할 수 있습니다."
+      },
+      "card4": {
+        "title": "승인 및 보안",
+        "description": "전환이 기록되기 전에 영수증을 검증하는 방식을 정의합니다.",
+        "modeGroupLabel": "승인 모드",
+        "modes": {
+          "manual": {
+            "name": "수동 승인",
+            "description": "에이전트가 승인하고 Meta로 전송하기 전에 모든 영수증을 검토합니다."
+          },
+          "auto": {
+            "name": "자동 승인",
+            "description": "검증 규칙을 통과한 영수증은 자동으로 승인될 수 있습니다."
+          }
+        },
+        "fields": {
+          "currency": "기본 통화",
+          "currencyHint": "영수증에 통화가 표시되지 않은 경우 금액 보정 및 Meta 이벤트에 사용됩니다.",
+          "currencyInvalid": "유효한 3자리 통화 코드를 선택하세요.",
+          "maxAge": "최대 영수증 경과 시간",
+          "maxAgeSuffix": "시간",
+          "maxAgeHint": "1~720시간 사이.",
+          "maxAgeInvalid": "1~720 사이의 정수를 입력하세요.",
+          "minConfidence": "최소 AI 신뢰도",
+          "minConfidenceHint": "0~1 사이, 예: 0.75.",
+          "minConfidenceInvalid": "0~1 사이의 값을 입력하세요."
+        },
+        "aliases": {
+          "label": "허용된 별칭, CBU 또는 CVU",
+          "description": "수신 별칭이 이 목록과 일치하지 않는 영수증은 검토가 필요합니다.",
+          "placeholder": "별칭, CBU 또는 CVU",
+          "add": "별칭 추가",
+          "empty": "아직 추가된 별칭이 없습니다.",
+          "remove": "{value} 삭제",
+          "duplicate": "이 별칭은 이미 목록에 있습니다.",
+          "maxReached": "최대 200개 별칭에 도달했습니다."
+        }
+      },
+      "saveBar": {
+        "unsaved": "저장되지 않은 변경 사항",
+        "saved": "저장되지 않은 변경 사항 없음",
+        "justSaved": "변경 사항 저장됨",
+        "discard": "취소",
+        "save": "변경 사항 저장",
+        "saving": "저장 중…",
+        "saveSuccess": "구성이 저장되었습니다.",
+        "saveFailed": "구성을 저장하지 못했습니다.",
+        "saveNetworkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요.",
+        "validationFailed": "저장하기 전에 표시된 필드를 확인하세요."
+      }
     }
   },
   "SignupPage": {
@@ -3039,6 +3196,176 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    }
+  },
+  "Receipts": {
+    "page": {
+      "title": "영수증",
+      "summary": "{total, plural, =0 {영수증 없음} other {영수증 #개}} · {pending, plural, =0 {대기 0건} other {대기 #건}} · {approved, plural, =0 {승인 0건} other {승인 #건}}",
+      "summaryLoading": "활동 불러오는 중…",
+      "refresh": "새로고침",
+      "refreshing": "새로고침 중…",
+      "dateFilter": "날짜 범위",
+      "from": "시작",
+      "to": "종료",
+      "apply": "적용",
+      "clear": "지우기",
+      "clearFilters": "필터 지우기",
+      "clearDateFilter": "날짜 필터 제거",
+      "dateInvalid": "시작 날짜는 종료 날짜보다 이전이어야 합니다.",
+      "activeDateFrom": "{date}부터",
+      "activeDateTo": "{date}까지",
+      "statusFilterLabel": "상태별 영수증 필터",
+      "loadFailed": "영수증을 불러오지 못했습니다.",
+      "retry": "다시 시도",
+      "emptyTitle": "아직 영수증이 없습니다",
+      "emptyDescription": "고객이 보낸 영수증이 감지되면 여기에 표시됩니다.",
+      "emptyFilteredTitle": "이 필터와 일치하는 영수증이 없습니다",
+      "emptyFilteredDescription": "다른 상태를 선택하거나 날짜 필터를 지워 보세요.",
+      "pagination": "{totalPages}페이지 중 {page}페이지",
+      "previous": "이전",
+      "next": "다음",
+      "howItWorks": "동작 방식",
+      "howItWorksSteps": {
+        "detect": "영수증 감지",
+        "detectDesc": "WhatsApp으로 받은 이미지와 PDF를 감지해 분석 대기열에 넣습니다.",
+        "duplicate": "중복 확인",
+        "duplicateDesc": "파일 해시와 작업 ID를 기존 영수증과 비교합니다.",
+        "ai": "AI 판독",
+        "aiDesc": "선택한 모델이 금액, 통화, 발신자, 수신자, 날짜, 작업 ID를 추출합니다.",
+        "fraud": "사기 방지 검증",
+        "fraudDesc": "별칭, 경과 시간, 신뢰도, 시각적 조작 신호를 설정한 규칙과 비교합니다.",
+        "review": "검토 또는 승인",
+        "reviewDesc": "영수증은 자동으로 또는 에이전트가 승인하며, 필요하면 금액을 보정합니다.",
+        "capi": "Meta CAPI 전송",
+        "capiDesc": "승인된 구매는 안정적인 이벤트 ID로 Meta Conversions API에 전송됩니다."
+      }
+    },
+    "statuses": {
+      "all": "전체",
+      "processing": "처리 중",
+      "pending_review": "대기",
+      "suspect_fake": "의심",
+      "approved": "승인됨",
+      "duplicate": "중복",
+      "rejected": "거부됨",
+      "error": "오류"
+    },
+    "capi": {
+      "sent": "전송됨",
+      "pending": "대기",
+      "error": "재시도 대기",
+      "permanent_error": "영구 오류",
+      "not_sent": "전송 안 됨"
+    },
+    "card": {
+      "amountMissing": "금액 없음",
+      "currencyMissing": "통화 감지 안 됨",
+      "dateMissing": "날짜 감지 안 됨",
+      "senderLabel": "발신자",
+      "senderMissing": "발신자 감지 안 됨",
+      "bankLabel": "은행 또는 지갑",
+      "bankMissing": "감지 안 됨",
+      "receiverLabel": "수신자",
+      "operation": "작업",
+      "receiverAlias": "수신자",
+      "confidence": "AI 신뢰도",
+      "capi": "Meta CAPI",
+      "notAvailable": "감지 안 됨",
+      "confidenceMissing": "점수 없음",
+      "duplicateTitle": "중복 가능성",
+      "duplicateDescription": "이 영수증은 이미 등록된 다른 영수증과 일치합니다.",
+      "tamperingTitle": "조작 가능성",
+      "rejectionReason": "거부 사유",
+      "pendingReason": "검토 사유",
+      "processingError": "처리 오류"
+    },
+    "actions": {
+      "approve": "승인",
+      "editAmount": "금액 수정",
+      "reject": "거부",
+      "retryCapi": "CAPI 재시도",
+      "retrying": "재시도 중…"
+    },
+    "dialogs": {
+      "approveTitle": "영수증 승인",
+      "approveWithAmountTitle": "보정된 금액으로 승인",
+      "approveDescription": "Meta로 구매 전환을 전송하기 전에 금액을 확인하세요.",
+      "amountLabel": "금액 ({currency})",
+      "amountLabelNoCurrency": "금액",
+      "amountHint": "승인하기 전에 AI가 추출한 금액을 수정할 수 있습니다.",
+      "amountRequired": "이 영수증을 승인하려면 금액을 입력하세요.",
+      "approveConfirm": "승인",
+      "approving": "승인 중…",
+      "rejectTitle": "영수증 거부",
+      "rejectDescription": "영수증은 Meta로 전송되지 않습니다. 선택적으로 사유를 입력할 수 있습니다.",
+      "reasonLabel": "사유(선택)",
+      "reasonPlaceholder": "예: 금액이 이체 내역과 일치하지 않습니다.",
+      "rejectConfirm": "영수증 거부",
+      "rejecting": "거부 중…",
+      "cancel": "취소"
+    },
+    "toasts": {
+      "approved": "영수증이 승인되었습니다. Meta로 전환을 전송합니다.",
+      "rejected": "영수증이 거부되었습니다.",
+      "retryScheduled": "Meta CAPI 재시도가 예약되었습니다.",
+      "actionFailed": "작업을 완료하지 못했습니다.",
+      "networkError": "서버에 연결하지 못했습니다."
+    },
+    "alerts": {
+      "reasons": {
+        "not_a_receipt": "결제 영수증으로 보이지 않는 파일입니다.",
+        "duplicate_operation": "다른 구매에서 이미 같은 작업 ID를 사용합니다.",
+        "duplicate_file": "같은 파일이 이전에 이미 수신되었습니다.",
+        "visual_tampering": "시각적 조작 징후가 감지되었습니다.",
+        "manual_approval_required": "수동 승인을 기다리는 중입니다.",
+        "low_confidence": "AI 신뢰도가 최소 기준보다 낮습니다.",
+        "receiver_not_configured": "허용된 수신 별칭이 설정되어 있지 않습니다.",
+        "receiver_mismatch": "수신 별칭이 허용 목록과 일치하지 않습니다.",
+        "missing_amount": "금액을 추출하지 못했습니다.",
+        "missing_currency": "통화를 추출하지 못했습니다.",
+        "missing_receiver": "수신자를 추출하지 못했습니다.",
+        "missing_operation_id": "작업 ID를 추출하지 못했습니다.",
+        "missing_receipt_date": "영수증 날짜를 추출하지 못했습니다.",
+        "invalid_amount": "추출된 금액이 올바르지 않습니다.",
+        "invalid_currency": "추출된 통화가 올바르지 않습니다.",
+        "invalid_receipt_date": "영수증 날짜가 올바르지 않습니다.",
+        "receipt_date_in_future": "영수증 날짜가 미래입니다.",
+        "receipt_too_old": "영수증이 허용된 경과 시간을 초과했습니다.",
+        "visual_tampering_flags": "시각적 조작 신호는 수동 검토가 필요합니다."
+      },
+      "flags": {
+        "inconsistent_typography": "일관되지 않은 글꼴",
+        "misaligned_numbers": "정렬되지 않은 숫자",
+        "editing_artifacts": "편집 흔적",
+        "amount_inconsistency": "금액 불일치",
+        "implausible_date": "비현실적인 날짜",
+        "overlapping_fields": "겹치는 필드",
+        "suspicious_visual_elements": "의심스러운 시각 요소",
+        "contradictory_information": "모순되는 정보"
+      },
+      "errors": {
+        "provider_not_configured": "AI 제공업체가 설정되지 않았습니다.",
+        "invalid_key": "AI API 키가 올바르지 않습니다.",
+        "rate_limited": "제공업체 요청 한도에 도달했습니다.",
+        "timeout": "AI 제공업체 응답 시간이 초과되었습니다.",
+        "network_error": "AI 제공업체에 연결하지 못했습니다.",
+        "provider_unavailable": "AI 제공업체를 사용할 수 없습니다.",
+        "malformed_response": "AI 응답을 읽지 못했습니다.",
+        "provider_refused": "AI 제공업체가 요청을 거부했습니다.",
+        "unsupported_file_type": "지원되지 않는 파일 형식입니다.",
+        "file_too_large": "파일이 너무 큽니다.",
+        "mime_mismatch": "파일 내용이 형식과 일치하지 않습니다.",
+        "quota_exceeded": "월간 영수증 할당량을 초과했습니다.",
+        "quota_not_configured": "계정에 영수증 할당량이 설정되어 있지 않습니다.",
+        "feature_disabled": "이 계정에서는 영수증 리더가 비활성화되어 있습니다.",
+        "provider_error": "AI 제공업체에서 오류를 반환했습니다.",
+        "media_download_failed": "영수증 파일을 다운로드하지 못했습니다."
+      }
+    },
+    "inbox": {
+      "sectionLabel": "대화 영수증",
+      "title": "영수증"
     }
   }
 }

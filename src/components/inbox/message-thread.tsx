@@ -52,6 +52,7 @@ import {
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { AiThreadBanner } from "./ai-thread-banner";
+import { InboxReceiptCard } from "@/components/payments/inbox-receipt-card";
 import { buildReplyPreview } from "./reply-quote";
 import {
   renderTemplateBody,
@@ -1199,6 +1200,13 @@ export function MessageThread({
           </DropdownMenu>
         </div>
       </div>
+
+      {/* Receipts attached to this conversation — hidden when none exist. */}
+      <InboxReceiptCard
+        key={conversation.id}
+        conversationId={conversation.id}
+        resyncToken={resyncToken}
+      />
 
       {/* Messages Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-5 sm:px-6">
