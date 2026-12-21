@@ -2571,8 +2571,8 @@
     "unread": "읽지 않음"
   },
   "Agents": {
-    "title": "AI 에이전트",
-    "description": "직접 키를 가져오는 AI 에이전트입니다 — 설정을 마친 뒤, 받은 편지함에서 고객에게 답하기 전에 플레이그라운드에서 테스트해 보세요.",
+    "title": "AI 영수증 리더",
+    "description": "고객이 보낸 영수증을 분석하고 데이터를 자동으로 추출할 인공지능 모델을 구성하세요.",
     "tabPlayground": "플레이그라운드",
     "tabSetup": "설정",
     "tabUsage": "사용량",
@@ -2606,6 +2606,114 @@
       "byModel": "모델별",
       "modelCalls": "{tokens} 토큰 · 호출 {count}회",
       "partialWindow": "일부 기간만 표시 중 — 사용량이 많아 최근 기록만 요약되었습니다."
+    },
+    "status": {
+      "active": "활성",
+      "paused": "일시 중지",
+      "unconfigured": "설정 안 됨"
+    },
+    "header": {
+      "openReceipts": "영수증 보기",
+      "restrictedTitle": "접근 제한",
+      "restrictedDescription": "계정 관리자와 소유자만 영수증 리더의 AI를 구성할 수 있습니다.",
+      "loadFailed": "구성을 불러오지 못했습니다.",
+      "retry": "다시 시도",
+      "networkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요."
+    },
+    "statusCard": {
+      "title": "리더 상태",
+      "description": "리더를 활성화하고 영수증 처리에 사용되는 월간 할당량을 확인합니다.",
+      "toggleLabel": "자동 처리",
+      "toggleHint": "활성화하면 AI가 수신된 영수증을 백그라운드에서 분석합니다.",
+      "pendingSave": "이 변경 사항은 저장할 때 적용됩니다.",
+      "metaRequired": "리더를 활성화하기 전에 Meta 연결(Dataset ID 및 액세스 토큰)을 구성하세요.",
+      "metaRequiredLink": "Meta CAPI 설정 열기",
+      "usageTitle": "월간 사용량",
+      "usageCount": "{limit}개 중 {used}개 영수증 처리됨",
+      "usageReset": "{date}에 할당량이 갱신됩니다",
+      "progressLabel": "월간 영수증 할당량 사용량",
+      "byokNote": "자체 API key를 사용하면 플랜에 포함된 AI 할당량을 소모하지 않고 영수증을 처리할 수 있습니다."
+    },
+    "providerCard": {
+      "title": "AI 제공업체",
+      "description": "영수증을 분석할 인공지능 서비스를 선택하세요.",
+      "groupLabel": "AI 제공업체",
+      "options": {
+        "platform_default": {
+          "name": "WACRM 플랫폼",
+          "description": "플랫폼에 구성된 마스터 키를 사용합니다. 플랜에 포함된 할당량을 소모합니다."
+        },
+        "gemini": {
+          "name": "Google Gemini",
+          "description": "자체 Google Gemini API key로 영수증을 분석합니다."
+        },
+        "anthropic": {
+          "name": "Anthropic Claude",
+          "description": "자체 Anthropic Claude API key로 영수증을 분석합니다."
+        },
+        "openai": {
+          "name": "OpenAI",
+          "description": "자체 OpenAI API key로 영수증을 분석합니다."
+        }
+      }
+    },
+    "modelCard": {
+      "title": "판독 모델",
+      "description": "이미지와 문서를 분석할 모델을 선택하세요.",
+      "providerLabel": "선택한 제공업체",
+      "modelLabel": "모델",
+      "placeholderDefault": "기본값: {model}",
+      "placeholderPlatform": "자동(플랫폼 제공업체)",
+      "hintDefault": "비워 두면 제공업체의 기본 모델을 사용합니다. 다른 호환 모델 식별자를 입력할 수도 있습니다.",
+      "hintPlatform": "WACRM 플랫폼이 기본 모델을 선택합니다. 특정 모델이 필요하면 호환되는 식별자를 입력할 수 있습니다.",
+      "suggestionsLabel": "추천",
+      "customNotice": "사용자 지정 모델 식별자를 사용 중입니다. 제공업체를 변경해도 유지됩니다."
+    },
+    "apiKeyCard": {
+      "title": "내 API key",
+      "description": "영수증 처리 시 자격 증명을 사용하려면 제공업체 계정을 연결하세요.",
+      "stateConfigured": "API key 설정됨",
+      "stateNone": "API key 없음",
+      "stateReplacing": "키 교체 중",
+      "stateNew": "새 키",
+      "stateDeleting": "키 삭제 중",
+      "inputLabel": "API key",
+      "placeholder": "API key를 입력하세요",
+      "replacePlaceholder": "현재 키를 교체할 새 API key를 입력하세요",
+      "showKey": "API key 표시",
+      "hideKey": "API key 숨기기",
+      "storedHint": "이 필드를 비워 두면 현재 키를 유지합니다. 새 키를 입력하면 교체됩니다.",
+      "newKeyHint": "{provider} API key를 입력하세요.",
+      "encryptionNote": "키는 암호화되어 저장되며 영수증 분석에만 사용됩니다. 저장 후 다시 표시되지 않습니다.",
+      "willReplaceOnSave": "구성을 저장하면 키가 교체됩니다.",
+      "willDeleteOnSave": "구성을 저장하면 키가 삭제됩니다.",
+      "platformNote": "WACRM 플랫폼은 플랫폼에 구성된 자격 증명을 사용합니다. 이 제공업체에서는 자체 API key가 필요하지 않습니다.",
+      "platformStoredKeyWarning": "저장된 API key가 있지만 WACRM 플랫폼에서는 사용되지 않습니다. 자동으로 삭제되지 않으므로 플랫폼 자격 증명을 사용하려면 명시적으로 삭제하세요.",
+      "providerChangeHint": "제공업체를 변경했습니다. 저장된 키를 교체하려면 새 제공업체의 API key를 입력하세요.",
+      "delete": "API key 삭제",
+      "deleteTitle": "API key 삭제",
+      "deleteDescription": "구성을 저장하면 API key가 삭제되고 영수증 리더가 더 이상 사용하지 않습니다. 이 작업은 되돌릴 수 없습니다.",
+      "cancel": "취소",
+      "deleteConfirm": "API key 삭제",
+      "undoDelete": "실행 취소"
+    },
+    "saveCard": {
+      "title": "구성 저장",
+      "description": "변경 사항은 리더의 AI 설정과 상태에만 적용됩니다. 영수증 및 Meta CAPI 구성은 변경되지 않습니다.",
+      "unsaved": "저장되지 않은 변경 사항",
+      "saved": "저장되지 않은 변경 사항 없음",
+      "justSaved": "구성 저장됨",
+      "discard": "변경 사항 취소",
+      "save": "구성 저장",
+      "saving": "저장 중…",
+      "saveSuccess": "구성이 저장되었습니다.",
+      "saveFailed": "구성을 저장하지 못했습니다.",
+      "networkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요."
+    },
+    "errors": {
+      "apiKeyRequired": "선택한 제공업체의 API key를 입력하세요.",
+      "apiKeyRequiredForProviderChange": "제공업체를 변경했습니다. 새 제공업체의 API key를 입력하세요.",
+      "storedKeyMustBeRemovedForPlatform": "WACRM 플랫폼 제공업체를 사용하기 전에 저장된 API key를 명시적으로 삭제하세요."
     }
   },
   "Interactive": {

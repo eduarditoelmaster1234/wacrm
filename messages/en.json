@@ -2571,8 +2571,8 @@
     "unread": "Unread"
   },
   "Agents": {
-    "title": "AI Agents",
-    "description": "Your bring-your-own-key AI agent — set it up, then test it in the playground before it replies to customers in the inbox.",
+    "title": "Receipt reader with AI",
+    "description": "Configure the artificial intelligence model that will analyze receipts sent by your customers and automatically extract their data.",
     "tabPlayground": "Playground",
     "tabSetup": "Setup",
     "tabUsage": "Usage",
@@ -2606,6 +2606,114 @@
       "byModel": "By model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
       "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
+    },
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "unconfigured": "Not configured"
+    },
+    "header": {
+      "openReceipts": "View receipts",
+      "restrictedTitle": "Restricted access",
+      "restrictedDescription": "Only account administrators and owners can configure the AI used by the receipt reader.",
+      "loadFailed": "Could not load the configuration.",
+      "retry": "Try again",
+      "networkError": "Could not reach the server. Check your connection and try again."
+    },
+    "statusCard": {
+      "title": "Reader status",
+      "description": "Enable the reader and check the monthly quota used to process receipts.",
+      "toggleLabel": "Automatic processing",
+      "toggleHint": "When active, the AI analyzes incoming receipts in the background.",
+      "pendingSave": "This change will be applied when you save.",
+      "metaRequired": "Before enabling the reader, configure the Meta connection (Dataset ID and access token).",
+      "metaRequiredLink": "Open Meta CAPI settings",
+      "usageTitle": "Monthly usage",
+      "usageCount": "{used} of {limit} receipts processed",
+      "usageReset": "Quota resets on {date}",
+      "progressLabel": "Monthly receipt quota usage",
+      "byokNote": "You can use your own API key to process receipts without consuming the AI quota included in your plan."
+    },
+    "providerCard": {
+      "title": "AI provider",
+      "description": "Choose which artificial intelligence service you want to use to analyze receipts.",
+      "groupLabel": "AI provider",
+      "options": {
+        "platform_default": {
+          "name": "WACRM Platform",
+          "description": "Uses the master keys configured by the platform. Consumes the quota included in your plan."
+        },
+        "gemini": {
+          "name": "Google Gemini",
+          "description": "Uses your own Google Gemini API key to analyze receipts."
+        },
+        "anthropic": {
+          "name": "Anthropic Claude",
+          "description": "Uses your own Anthropic Claude API key to analyze receipts."
+        },
+        "openai": {
+          "name": "OpenAI",
+          "description": "Uses your own OpenAI API key to analyze receipts."
+        }
+      }
+    },
+    "modelCard": {
+      "title": "Reading model",
+      "description": "Choose the model that will analyze images and documents.",
+      "providerLabel": "Selected provider",
+      "modelLabel": "Model",
+      "placeholderDefault": "Default: {model}",
+      "placeholderPlatform": "Automatic (platform provider)",
+      "hintDefault": "Leave blank to use the provider's default model. You can type another compatible model identifier.",
+      "hintPlatform": "The WACRM platform selects its default model. You can enter a specific compatible identifier if you need one.",
+      "suggestionsLabel": "Suggestions",
+      "customNotice": "You are using a custom model identifier. It will be preserved when you switch providers."
+    },
+    "apiKeyCard": {
+      "title": "Your API key",
+      "description": "Connect your own provider account to use your credentials when processing receipts.",
+      "stateConfigured": "API key configured",
+      "stateNone": "No API key",
+      "stateReplacing": "Replacing key",
+      "stateNew": "New key",
+      "stateDeleting": "Deleting key",
+      "inputLabel": "API key",
+      "placeholder": "Enter your API key",
+      "replacePlaceholder": "Enter a new API key to replace the current one",
+      "showKey": "Show API key",
+      "hideKey": "Hide API key",
+      "storedHint": "Leave this field blank to keep the current key. Enter a new key to replace it.",
+      "newKeyHint": "Enter your {provider} API key.",
+      "encryptionNote": "The key is stored encrypted and used exclusively to analyze receipts. It is never shown again after saving.",
+      "willReplaceOnSave": "The key will be replaced when you save the configuration.",
+      "willDeleteOnSave": "The key will be deleted when you save the configuration.",
+      "platformNote": "The WACRM Platform uses the credentials configured by the platform. You do not need your own API key with this provider.",
+      "platformStoredKeyWarning": "You have a saved API key that will not be used with the WACRM Platform. It is not deleted automatically: delete it explicitly to use the platform credentials.",
+      "providerChangeHint": "You changed provider. Enter an API key for the new provider to replace the stored one.",
+      "delete": "Delete API key",
+      "deleteTitle": "Delete API key",
+      "deleteDescription": "The API key will be removed when you save the configuration and the receipt reader will stop using it. This action cannot be undone.",
+      "cancel": "Cancel",
+      "deleteConfirm": "Delete API key",
+      "undoDelete": "Undo"
+    },
+    "saveCard": {
+      "title": "Save configuration",
+      "description": "Changes apply only to the reader's AI settings and status. Receipt and Meta CAPI configuration stays untouched.",
+      "unsaved": "Unsaved changes",
+      "saved": "No pending changes",
+      "justSaved": "Configuration saved",
+      "discard": "Discard changes",
+      "save": "Save configuration",
+      "saving": "Saving…",
+      "saveSuccess": "Configuration saved.",
+      "saveFailed": "Could not save the configuration.",
+      "networkError": "Could not reach the server. Check your connection and try again."
+    },
+    "errors": {
+      "apiKeyRequired": "Enter an API key for the selected provider.",
+      "apiKeyRequiredForProviderChange": "You changed provider. Enter an API key for the new provider.",
+      "storedKeyMustBeRemovedForPlatform": "Delete your stored API key explicitly before using the WACRM Platform provider."
     }
   },
   "Interactive": {

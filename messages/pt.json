@@ -2571,8 +2571,8 @@
     "unread": "Não lidas"
   },
   "Agents": {
-    "title": "Agentes de IA",
-    "description": "Seu agente de IA com chave própria — configure-o e experimente na Área de testes antes que ele responda aos clientes na caixa de entrada.",
+    "title": "Leitor de comprovantes com IA",
+    "description": "Configure o modelo de inteligência artificial que analisará os comprovantes enviados pelos seus clientes e extrairá automaticamente seus dados.",
     "tabPlayground": "Área de testes",
     "tabSetup": "Configuração",
     "tabUsage": "Uso",
@@ -2606,6 +2606,114 @@
       "byModel": "Por modelo",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# chamada} other {# chamadas}}",
       "partialWindow": "Exibindo uma janela parcial — o uso é alto o suficiente para que apenas os registros mais recentes sejam resumidos aqui."
+    },
+    "status": {
+      "active": "Ativo",
+      "paused": "Pausado",
+      "unconfigured": "Não configurado"
+    },
+    "header": {
+      "openReceipts": "Ver comprovantes",
+      "restrictedTitle": "Acesso restrito",
+      "restrictedDescription": "Somente administradores e proprietários da conta podem configurar a IA do leitor de comprovantes.",
+      "loadFailed": "Não foi possível carregar a configuração.",
+      "retry": "Tentar novamente",
+      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+    },
+    "statusCard": {
+      "title": "Status do leitor",
+      "description": "Ative o leitor e acompanhe o consumo mensal para processar comprovantes.",
+      "toggleLabel": "Processamento automático",
+      "toggleHint": "Quando ativo, a IA analisa em segundo plano os comprovantes recebidos.",
+      "pendingSave": "Esta alteração será aplicada ao salvar.",
+      "metaRequired": "Antes de ativar o leitor, configure a conexão com a Meta (Dataset ID e token de acesso).",
+      "metaRequiredLink": "Abrir configuração da Meta CAPI",
+      "usageTitle": "Consumo mensal",
+      "usageCount": "{used} de {limit} comprovantes processados",
+      "usageReset": "A cota é renovada em {date}",
+      "progressLabel": "Uso da cota mensal de comprovantes",
+      "byokNote": "Você pode usar sua própria API key para processar comprovantes sem consumir a cota de IA incluída no seu plano."
+    },
+    "providerCard": {
+      "title": "Provedor de IA",
+      "description": "Selecione qual serviço de inteligência artificial deseja usar para analisar os comprovantes.",
+      "groupLabel": "Provedor de IA",
+      "options": {
+        "platform_default": {
+          "name": "Plataforma WACRM",
+          "description": "Usa as chaves mestras configuradas pela plataforma. Consome a cota incluída no seu plano."
+        },
+        "gemini": {
+          "name": "Google Gemini",
+          "description": "Usa sua própria API key do Google Gemini para analisar comprovantes."
+        },
+        "anthropic": {
+          "name": "Anthropic Claude",
+          "description": "Usa sua própria API key da Anthropic Claude para analisar comprovantes."
+        },
+        "openai": {
+          "name": "OpenAI",
+          "description": "Usa sua própria API key da OpenAI para analisar comprovantes."
+        }
+      }
+    },
+    "modelCard": {
+      "title": "Modelo de leitura",
+      "description": "Escolha o modelo que analisará as imagens e documentos.",
+      "providerLabel": "Provedor selecionado",
+      "modelLabel": "Modelo",
+      "placeholderDefault": "Padrão: {model}",
+      "placeholderPlatform": "Automático (provedor da plataforma)",
+      "hintDefault": "Deixe em branco para usar o modelo padrão do provedor. Você pode digitar outro identificador de modelo compatível.",
+      "hintPlatform": "A Plataforma WACRM escolhe seu modelo padrão. Você pode informar um identificador compatível se precisar de um específico.",
+      "suggestionsLabel": "Sugestões",
+      "customNotice": "Você está usando um modelo personalizado. Ele será mantido ao trocar de provedor."
+    },
+    "apiKeyCard": {
+      "title": "Sua API key",
+      "description": "Conecte sua própria conta do provedor para usar suas credenciais ao processar comprovantes.",
+      "stateConfigured": "API key configurada",
+      "stateNone": "Sem API key",
+      "stateReplacing": "Substituindo chave",
+      "stateNew": "Nova chave",
+      "stateDeleting": "Removendo chave",
+      "inputLabel": "API key",
+      "placeholder": "Digite sua API key",
+      "replacePlaceholder": "Digite uma nova API key para substituir a atual",
+      "showKey": "Mostrar API key",
+      "hideKey": "Ocultar API key",
+      "storedHint": "Deixe este campo em branco para manter a chave atual. Digite uma nova para substituí-la.",
+      "newKeyHint": "Digite sua API key do {provider}.",
+      "encryptionNote": "A chave é armazenada criptografada e usada exclusivamente para analisar comprovantes. Ela nunca é exibida novamente após salvar.",
+      "willReplaceOnSave": "A chave será substituída ao salvar a configuração.",
+      "willDeleteOnSave": "A chave será removida ao salvar a configuração.",
+      "platformNote": "A Plataforma WACRM usa as credenciais configuradas pela plataforma. Você não precisa de uma API key própria com este provedor.",
+      "platformStoredKeyWarning": "Você tem uma API key salva que não será usada com a Plataforma WACRM. Ela não é removida automaticamente: remova-a explicitamente para usar as credenciais da plataforma.",
+      "providerChangeHint": "Você trocou de provedor. Digite uma API key do novo provedor para substituir a salva.",
+      "delete": "Remover API key",
+      "deleteTitle": "Remover API key",
+      "deleteDescription": "A API key será removida ao salvar a configuração e o leitor deixará de usá-la. Esta ação não pode ser desfeita.",
+      "cancel": "Cancelar",
+      "deleteConfirm": "Remover API key",
+      "undoDelete": "Desfazer"
+    },
+    "saveCard": {
+      "title": "Salvar configuração",
+      "description": "As alterações se aplicam apenas às configurações de IA e ao status do leitor. O restante da configuração de comprovantes e Meta CAPI não é alterado.",
+      "unsaved": "Alterações pendentes",
+      "saved": "Sem alterações pendentes",
+      "justSaved": "Configuração salva",
+      "discard": "Descartar alterações",
+      "save": "Salvar configuração",
+      "saving": "Salvando…",
+      "saveSuccess": "Configuração salva.",
+      "saveFailed": "Não foi possível salvar a configuração.",
+      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+    },
+    "errors": {
+      "apiKeyRequired": "Digite uma API key para o provedor selecionado.",
+      "apiKeyRequiredForProviderChange": "Você trocou de provedor. Digite uma API key do novo provedor.",
+      "storedKeyMustBeRemovedForPlatform": "Remova explicitamente sua API key salva antes de usar o provedor Plataforma WACRM."
     }
   },
   "Interactive": {

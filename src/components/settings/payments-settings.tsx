@@ -32,7 +32,8 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { RadioGroup } from '@/components/ui/radio-group';
+import { RadioOptionCard } from '@/components/ui/radio-option-card';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/dashboard/skeleton';
 import { MetaEmbeddedSignupSlot } from '@/components/payments/meta-embedded-signup-slot';
@@ -42,26 +43,13 @@ import type {
   CapiTestResponse,
 } from '@/components/payments/types';
 
+import {
+  RECEIPT_AI_DEFAULT_MODELS,
+  RECEIPT_AI_PROVIDERS,
+} from '@/lib/payments-ui/receipt-ai-meta';
+
 import { SettingsPanelHead } from './settings-panel-head';
 import { SettingsChip, StatusDot } from './settings-chip';
-
-const AI_PROVIDERS: readonly ConfigAiProvider[] = [
-  'platform_default',
-  'gemini',
-  'anthropic',
-  'openai',
-] as const;
-
-// Mirrors DEFAULT_RECEIPT_AI_MODELS in
-// src/lib/payments/receipt-ai-config.ts. That module is server-only
-// (it imports the encryption helper), so the client keeps its own copy
-// of the documented defaults for placeholder + suggestion UI.
-const DEFAULT_AI_MODELS: Record<ConfigAiProvider, string | null> = {
-  platform_default: null,
-  gemini: 'gemini-3.8-flash',
-  anthropic: 'claude-haiku-5-5',
-  openai: 'gpt-6-luna',
-};
 
 const APPROVAL_MODES: readonly ApprovalMode[] = ['manual', 'auto'] as const;
 
@@ -167,47 +155,6 @@ function formatLocaleDate(iso: string | null, locale: string): string | null {
   } catch {
     return date.toISOString();
   }
-}
-
-function SelectableOption({
-  value,
-  selected,
-  title,
-  description,
-  disabled,
-}: {
-  value: string;
-  selected: boolean;
-  title: string;
-  description: string;
-  disabled?: boolean;
-}) {
-  return (
-    <label
-      className={cn(
-        'flex w-full cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors',
-        selected
-          ? 'border-primary/55 bg-primary-soft'
-          : 'border-border bg-background/25 hover:border-primary/30 hover:bg-card-2/40',
-        disabled && 'cursor-not-allowed opacity-60'
-      )}
-    >
-      <RadioGroupItem
-        value={value}
-        disabled={disabled}
-        aria-label={title}
-        className="mt-0.5"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="text-foreground block text-sm font-medium">
-          {title}
-        </span>
-        <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-          {description}
-        </span>
-      </span>
-    </label>
-  );
 }
 
 function SettingsSkeleton() {
@@ -372,21 +319,21 @@ export function PaymentsSettings() {
   const handleProviderChange = (next: ConfigAiProvider) => {
     if (!draft) return;
     const currentModel = draft.aiModel.trim();
-    const isKnownDefault = Object.values(DEFAULT_AI_MODELS).some(
+    const isKnownDefault = Object.values(RECEIPT_AI_DEFAULT_MODELS).some(
       (model) => model && model === currentModel
     );
     patchDraft({
       aiProvider: next,
       aiModel:
         !currentModel || isKnownDefault
-          ? (DEFAULT_AI_MODELS[next] ?? '')
+          ? (RECEIPT_AI_DEFAULT_MODELS[next] ?? '')
           : draft.aiModel,
     });
   };
 
   const suggestions = useMemo(() => {
     if (!draft) return [];
-    const model = DEFAULT_AI_MODELS[draft.aiProvider];
+    const model = RECEIPT_AI_DEFAULT_MODELS[draft.aiProvider];
     return model ? [model] : [];
   }, [draft]);
 
@@ -723,7 +670,7 @@ export function PaymentsSettings() {
     draft.aiProvider === 'platform_default'
       ? t('card2.modelPlaceholderPlatform')
       : t('card2.modelPlaceholder', {
-          model: DEFAULT_AI_MODELS[draft.aiProvider] ?? '',
+          model: RECEIPT_AI_DEFAULT_MODELS[draft.aiProvider] ?? '',
         });
 
   const tokenChip = clearAccessToken ? (
@@ -880,8 +827,8 @@ export function PaymentsSettings() {
               name="ai_provider"
               className="gap-2"
             >
-              {AI_PROVIDERS.map((provider) => (
-                <SelectableOption
+              {RECEIPT_AI_PROVIDERS.map((provider) => (
+                <RadioOptionCard
                   key={provider}
                   value={provider}
                   selected={draft.aiProvider === provider}
@@ -1301,7 +1248,7 @@ export function PaymentsSettings() {
               className="gap-2"
             >
               {APPROVAL_MODES.map((mode) => (
-                <SelectableOption
+                <RadioOptionCard
                   key={mode}
                   value={mode}
                   selected={draft.approvalMode === mode}
