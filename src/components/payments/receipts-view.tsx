@@ -492,13 +492,15 @@ export function ReceiptsView() {
       !counts ||
       counts.all === null ||
       counts.byStatus.pending_review === null ||
+      counts.byStatus.suspect_fake === null ||
       counts.byStatus.approved === null
     ) {
       return t('page.summaryUnavailable');
     }
     return t('page.summary', {
       total: counts.all,
-      pending: counts.byStatus.pending_review,
+      pending:
+        counts.byStatus.pending_review + counts.byStatus.suspect_fake,
       approved: counts.byStatus.approved,
     });
   }, [counts, countsLoading, t]);

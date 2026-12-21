@@ -6,10 +6,19 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/hooks/use-auth';
 import { buttonVariants } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Skeleton } from '@/components/dashboard/skeleton';
 import { PaymentsFailureAlert } from '@/components/payments/payments-failure-alert';
 import { unexpectedPaymentsFailure } from '@/lib/payments-ui/api-error';
+import {
+  isExplicitAiProvider,
+} from '@/lib/payments-ui/receipt-ai-meta';
 import { cn } from '@/lib/utils';
 
 import { ApiKeyCard } from './api-key-card';
@@ -23,7 +32,7 @@ import { useReceiptAiConfig } from './use-receipt-ai-config';
 function AgentsSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      {Array.from({ length: 4 }, (_, index) => (
+      {Array.from({ length: 3 }, (_, index) => (
         <div
           key={index}
           className="border-border/70 bg-card rounded-2xl border p-4"
@@ -132,6 +141,8 @@ export function ReceiptAiConfigView() {
   }
 
   const { config, draft } = state;
+  const explicit = isExplicitAiProvider(draft.aiProvider);
+  const showKeyCard = explicit || config.hasAiApiKey;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
@@ -143,28 +154,67 @@ export function ReceiptAiConfigView() {
           saving={state.saving}
           onEnabledChange={state.setEnabled}
         />
-        <ProviderSelectorCard
-          value={draft.aiProvider}
-          onChange={state.setProvider}
-          disabled={state.saving}
-        />
-        <ModelConfigCard
-          provider={draft.aiProvider}
-          model={draft.aiModel}
-          onChange={state.setModel}
-          disabled={state.saving}
-        />
-        <ApiKeyCard
-          provider={draft.aiProvider}
-          savedProvider={config.ai_provider}
-          hasStoredKey={config.hasAiApiKey}
-          apiKeyInput={state.apiKeyInput}
-          clearPending={state.clearAiApiKey}
-          onApiKeyChange={state.setApiKeyInput}
-          onConfirmClear={state.confirmClearApiKey}
-          onUndoClear={state.undoClearApiKey}
-          disabled={state.saving}
-        />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('setup.title')}</CardTitle>
+            <CardDescription>{t('setup.description')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            <ProviderSelectorCard
+              value={draft.aiProvider}
+              onChange={state.setProvider}
+              disabled={state.saving}
+            />
+
+            <p className="border-border/70 bg-card-2/30 text-muted-foreground rounded-lg border px-3 py-2 text-xs leading-relaxed">
+              {t('providerCard.choiceHint')}
+            </p>
+
+            {explicit ? (
+              <div className="border-border/60 flex flex-col gap-5 border-t pt-4">
+                <ModelConfigCard
+                  provider={draft.aiProvider}
+                  model={draft.aiModel}
+                  onChange={state.setModel}
+                  disabled={state.saving}
+                />
+                {showKeyCard ? (
+                  <ApiKeyCard
+                    provider={draft.aiProvider}
+                    savedProvider={config.ai_provider}
+                    hasStoredKey={config.hasAiApiKey}
+                    apiKeyInput={state.apiKeyInput}
+                    clearPending={state.clearAiApiKey}
+                    onApiKeyChange={state.setApiKeyInput}
+                    onConfirmClear={state.confirmClearApiKey}
+                    onUndoClear={state.undoClearApiKey}
+                    disabled={state.saving}
+                  />
+                ) : null}
+              </div>
+            ) : showKeyCard ? (
+              <div className="border-border/60 border-t pt-4">
+                <ApiKeyCard
+                  provider={draft.aiProvider}
+                  savedProvider={config.ai_provider}
+                  hasStoredKey={config.hasAiApiKey}
+                  apiKeyInput={state.apiKeyInput}
+                  clearPending={state.clearAiApiKey}
+                  onApiKeyChange={state.setApiKeyInput}
+                  onConfirmClear={state.confirmClearApiKey}
+                  onUndoClear={state.undoClearApiKey}
+                  disabled={state.saving}
+                />
+              </div>
+            ) : (
+              <p className="text-status-good flex items-start gap-2 rounded-lg border border-status-good/25 bg-status-good/10 px-3 py-2 text-xs leading-relaxed">
+                {t('setup.platformReady')}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
         <SaveConfigCard
           dirty={state.dirty}
           saving={state.saving}

@@ -79,7 +79,7 @@ export function ReaderStatusCard({
             <Label htmlFor="reader-enabled" className="text-foreground text-sm">
               {t('toggleLabel')}
             </Label>
-            <p className="text-muted-foreground mt-1 text-xs">
+            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
               {t('toggleHint')}
             </p>
             {enabled !== config.enabled ? (
@@ -119,7 +119,7 @@ export function ReaderStatusCard({
               {t('usageTitle')}
             </span>
             <span className="text-muted-foreground text-xs tabular-nums">
-              {used} / {limit}
+              {usagePct}%
             </span>
           </div>
           <div
@@ -140,18 +140,13 @@ export function ReaderStatusCard({
             <span className="tabular-nums">
               {t('usageCount', { used, limit })}
             </span>
-            <span className="tabular-nums">{usagePct}%</span>
+            {resetDate ? (
+              <span className="tabular-nums">
+                {t('usageReset', { date: resetDate })}
+              </span>
+            ) : null}
           </div>
-          {resetDate ? (
-            <p className="text-muted-foreground text-xs">
-              {t('usageReset', { date: resetDate })}
-            </p>
-          ) : null}
         </div>
-
-        <p className="text-muted-foreground text-xs leading-relaxed">
-          {t('byokNote')}
-        </p>
       </CardContent>
     </Card>
   );

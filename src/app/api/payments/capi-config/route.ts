@@ -265,7 +265,9 @@ export async function PUT(request: Request) {
     }
 
     // Never allow accidental partial saves to enable an unconfigured
-    // integration; validate the resulting state before writing.
+    // integration; validate the resulting state before writing. Clearing
+    // credentials while the integration is enabled pauses it instead of
+    // making credential removal impossible from the settings screen.
     const resultingEnabled =
       (patch.enabled as boolean | undefined) ?? existing?.enabled ?? false
     const resultingDataset =
@@ -277,13 +279,19 @@ export async function PUT(request: Request) {
         ? (patch.access_token_encrypted as string | null)
         : existing?.access_token_encrypted ?? null
     if (resultingEnabled && (!resultingDataset || !resultingToken)) {
-      return NextResponse.json(
-        {
-          error: 'Para habilitar la integración se requieren Dataset ID y token de acceso.',
-          code: 'capi_credentials_required',
-        },
-        { status: 400 },
-      )
+      const credentialsCleared =
+        input.clear_access_token === true || input.dataset_id === null
+      if (credentialsCleared && input.enabled !== true) {
+        patch.enabled = false
+      } else {
+        return NextResponse.json(
+          {
+            error: 'Para habilitar la integración se requieren Dataset ID y token de acceso.',
+            code: 'capi_credentials_required',
+          },
+          { status: 400 },
+        )
+      }
     }
 
     let savedData: unknown

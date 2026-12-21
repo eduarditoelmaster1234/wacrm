@@ -2026,7 +2026,7 @@
       "inbox": "Inbox",
       "members": "Team members",
       "api": "API keys",
-      "receipts": "Meta CAPI & Receipts"
+      "receipts": "Meta Pixel & CAPI"
     },
     "groups": {
       "account": "Account",
@@ -2312,8 +2312,8 @@
       "save": "Save"
     },
     "payments": {
-      "pageTitle": "Meta CAPI & Receipts",
-      "pageDescription": "Control receipt processing, choose the AI provider, connect Meta Conversions API and define anti-fraud rules.",
+      "pageTitle": "Meta Pixel & Conversions API",
+      "pageDescription": "Connect your Meta Pixel and enable the Conversions API to send approved purchases. Approval rules decide which receipts become conversions.",
       "restrictedTitle": "Restricted access",
       "restrictedDescription": "Only account administrators and owners can view and change the Meta CAPI and receipt settings.",
       "loadFailed": "Could not load the configuration.",
@@ -2375,17 +2375,17 @@
       },
       "card3": {
         "title": "Meta connection",
-        "description": "Connect your Meta account to automatically record confirmed purchase conversions.",
+        "description": "Follow the three steps to connect your Pixel and Conversions API. Only approved purchases are sent to Meta.",
         "connectionTitle": "Connection status and credentials",
         "connectionDescription": "Configure manual access to Meta Conversions API. The connection test uses the saved credentials.",
         "statusDisconnected": "Not configured",
         "statusPaused": "Paused",
         "statusActive": "Active",
-        "datasetLabel": "Dataset ID",
+        "datasetLabel": "Pixel ID (Dataset)",
         "datasetPlaceholder": "e.g. 1234567890",
-        "datasetHint": "Numeric identifier of the Meta dataset that will receive Purchase events.",
-        "datasetInvalid": "Dataset ID must contain only digits.",
-        "tokenLabel": "Access token",
+        "datasetHint": "Numbers only. Find it in Meta Events Manager as the Pixel ID or Dataset ID.",
+        "datasetInvalid": "The Pixel ID can only contain numbers.",
+        "tokenLabel": "Conversions API access token",
         "tokenPlaceholder": "Enter the Meta access token",
         "tokenReplacePlaceholder": "Enter a new token to replace the current one",
         "tokenConfigured": "Configured",
@@ -2394,7 +2394,7 @@
         "tokenWillClear": "Will be removed on save",
         "tokenRemove": "Remove token",
         "tokenUndoRemove": "Undo",
-        "tokenHint": "The token is stored encrypted and is never shown again after saving.",
+        "tokenHint": "Stored encrypted and never shown again. The Conversions API sends events from the server, not from the browser.",
         "testEventLabel": "Test event code",
         "testEventPlaceholder": "e.g. TEST12345",
         "testEventHint": "Optional. Meta shows test events in Events Manager under this code.",
@@ -2406,14 +2406,41 @@
         "testEventSent": "Test event sent (code {code}).",
         "testFailedTitle": "Could not verify the connection",
         "testNetworkError": "Could not reach the server to test the connection.",
-        "testNeedsSavedCredentials": "Save a Dataset ID and access token before testing.",
-        "testSavedHint": "Uses the saved configuration. Save your changes before testing new credentials.",
+        "testNeedsSavedCredentials": "Save the Pixel ID and access token before testing.",
+        "testSavedHint": "Save your changes to test the new configuration. The test uses the saved setup.",
         "enableRequiresCredentials": "To enable the integration, configure a Dataset ID and access token.",
         "embeddedTitle": "Meta Embedded Signup",
         "embeddedBadge": "Upcoming",
-        "embeddedDescription": "This space is ready for the official Meta Embedded Signup flow. For now, the connection is configured manually with the Dataset ID and access token above.",
+        "embeddedDescription": "This space is ready for the official Meta Embedded Signup flow. For now, connect manually with the Pixel ID and access token above.",
         "signupFutureTitle": "Automatic connection",
-        "signupFutureDescription": "Soon you will be able to connect your Meta Business account from here without copying credentials."
+        "signupFutureDescription": "Soon you will be able to connect your Meta Business account from here without copying credentials.",
+        "steps": {
+          "pixelTitle": "Connect Meta Pixel",
+          "pixelDescription": "Enter your Meta Pixel ID. It is the numeric identifier of the dataset that receives conversions.",
+          "capiTitle": "Enable Conversions API",
+          "capiDescription": "Add an access token so the server can send approved purchases to Meta. The token is never exposed in the browser.",
+          "verifyTitle": "Verify connection",
+          "verifyDescription": "Check that Meta recognizes your Pixel and token, and that your WhatsApp Business Account uses the same dataset."
+        },
+        "tokenShow": "Show token",
+        "tokenHide": "Hide token",
+        "statusConfigured": "Configured",
+        "stepConfigured": "Ready",
+        "stepMissing": "Missing",
+        "stepVerified": "Verified",
+        "tokenPausesReader": "Removing the token will pause the reader.",
+        "advancedTitle": "Advanced options",
+        "hints": {
+          "credentials": "Save the Pixel ID and access token before testing.",
+          "token": "The token is invalid or expired. Generate a new one in Meta and save it.",
+          "permissions": "The token lacks permission to manage Pixel events. Review its permissions in Meta.",
+          "dataset": "The configured Pixel does not match this account's WhatsApp Business Account. Check the ID.",
+          "version": "The Graph API version configured on the server is not supported. Ask your administrator to update META_API_VERSION.",
+          "rateLimit": "Meta is rate limiting requests right now. Try again in a few minutes.",
+          "network": "Could not complete the connection to Meta. Check your connection and try again.",
+          "identity": "There is no contact with a phone number or ctwa_clid for the test event. Add a contact with a phone number.",
+          "generic": "Check the Pixel ID and access token, then try again."
+        }
       },
       "card4": {
         "title": "Approval & security",
@@ -2450,7 +2477,8 @@
           "remove": "Remove {value}",
           "duplicate": "This alias is already in the list.",
           "maxReached": "You have reached the maximum of 200 aliases."
-        }
+        },
+        "safetyNote": "Only approved receipts create a conversion. Pending, suspicious, duplicate and rejected receipts are never sent to Meta."
       },
       "saveBar": {
         "unsaved": "Unsaved changes",
@@ -2627,13 +2655,13 @@
       "toggleLabel": "Automatic processing",
       "toggleHint": "When active, the AI analyzes incoming receipts in the background.",
       "pendingSave": "This change will be applied when you save.",
-      "metaRequired": "Before enabling the reader, configure the Meta connection (Dataset ID and access token).",
-      "metaRequiredLink": "Open Meta CAPI settings",
+      "metaRequired": "Before enabling the reader, connect Meta Pixel and the Conversions API.",
+      "metaRequiredLink": "Open Meta Pixel & CAPI settings",
       "usageTitle": "Monthly usage",
       "usageCount": "{used} of {limit} receipts processed",
       "usageReset": "Quota resets on {date}",
       "progressLabel": "Monthly receipt quota usage",
-      "byokNote": "You can use your own API key to process receipts without consuming the AI quota included in your plan."
+      "byokNote": "You can use your own API Key or the model included in the platform."
     },
     "providerCard": {
       "title": "AI provider",
@@ -2656,7 +2684,8 @@
           "name": "OpenAI",
           "description": "Uses your own OpenAI API key to analyze receipts."
         }
-      }
+      },
+      "choiceHint": "You can use your own API Key or the model included in the platform."
     },
     "modelCard": {
       "title": "Reading model",
@@ -2715,6 +2744,11 @@
       "apiKeyRequired": "Enter an API key for the selected provider.",
       "apiKeyRequiredForProviderChange": "You changed provider. Enter an API key for the new provider.",
       "storedKeyMustBeRemovedForPlatform": "Delete your stored API key explicitly before using the WACRM Platform provider."
+    },
+    "setup": {
+      "title": "Provider and model",
+      "description": "Choose how receipts will be read. You only see the fields needed for the selected provider.",
+      "platformReady": "The platform model is ready. No API key or extra setup is needed."
     }
   },
   "Interactive": {
@@ -3310,7 +3344,7 @@
   "Receipts": {
     "page": {
       "title": "Receipts",
-      "summary": "{total, plural, =0 {No receipts} =1 {1 receipt} other {# receipts}} · {pending, plural, =0 {0 pending} =1 {1 pending} other {# pending}} · {approved, plural, =0 {0 approved} =1 {1 approved} other {# approved}}",
+      "summary": "{total, plural, =0 {No receipts} =1 {1 receipt} other {# receipts}} · {pending, plural, =0 {0 to review} =1 {1 to review} other {# to review}} · {approved, plural, =0 {0 approved} =1 {1 approved} other {# approved}}",
       "summaryLoading": "Loading activity…",
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
@@ -3347,7 +3381,7 @@
         "review": "Review or approval",
         "reviewDesc": "Receipts are approved automatically or by an agent, with the amount corrected if needed.",
         "capi": "Meta CAPI delivery",
-        "capiDesc": "Approved purchases are sent to the Meta Conversions API with a stable event ID."
+        "capiDesc": "Approved purchases are sent to Meta with a stable event ID to prevent duplicates."
       },
       "summaryUnavailable": "Activity summary unavailable"
     },

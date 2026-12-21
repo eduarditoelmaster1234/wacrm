@@ -2026,7 +2026,7 @@
       "inbox": "인박스",
       "members": "팀원",
       "api": "API 키",
-      "receipts": "Meta CAPI 및 영수증"
+      "receipts": "Meta Pixel 및 CAPI"
     },
     "groups": {
       "account": "계정",
@@ -2312,8 +2312,8 @@
       "save": "저장"
     },
     "payments": {
-      "pageTitle": "Meta CAPI 및 영수증",
-      "pageDescription": "영수증 처리를 제어하고, AI 제공업체를 선택하고, Meta Conversions API를 연결하고, 사기 방지 규칙을 정의하세요.",
+      "pageTitle": "Meta Pixel 및 Conversions API",
+      "pageDescription": "Meta Pixel을 연결하고 Conversions API를 활성화하면 승인된 구매가 전송됩니다. 승인 규칙에 따라 어떤 영수증이 전환으로 기록되는지 결정됩니다.",
       "restrictedTitle": "접근 제한",
       "restrictedDescription": "계정 관리자와 소유자만 Meta CAPI 및 영수증 설정을 보고 변경할 수 있습니다.",
       "loadFailed": "구성을 불러오지 못했습니다.",
@@ -2375,17 +2375,17 @@
       },
       "card3": {
         "title": "Meta 연결",
-        "description": "확인된 구매 전환을 자동으로 기록하도록 Meta 계정을 연결하세요.",
+        "description": "세 단계에 따라 Pixel과 Conversions API를 연결하세요. 승인된 구매만 Meta로 전송됩니다.",
         "connectionTitle": "연결 상태 및 자격 증명",
         "connectionDescription": "Meta Conversions API에 수동으로 접근하도록 구성합니다. 연결 테스트에는 저장된 자격 증명이 사용됩니다.",
         "statusDisconnected": "설정 안 됨",
         "statusPaused": "일시 중지",
         "statusActive": "활성",
-        "datasetLabel": "Dataset ID",
+        "datasetLabel": "Pixel ID(데이터셋)",
         "datasetPlaceholder": "예: 1234567890",
-        "datasetHint": "Purchase 이벤트를 수신할 Meta 데이터셋의 숫자 식별자입니다.",
-        "datasetInvalid": "Dataset ID는 숫자만 포함해야 합니다.",
-        "tokenLabel": "액세스 토큰",
+        "datasetHint": "숫자만 입력하세요. Meta 이벤트 관리자에서 Pixel ID 또는 데이터셋 ID로 확인할 수 있습니다.",
+        "datasetInvalid": "Pixel ID는 숫자만 포함할 수 있습니다.",
+        "tokenLabel": "Conversions API 액세스 토큰",
         "tokenPlaceholder": "Meta 액세스 토큰을 입력하세요",
         "tokenReplacePlaceholder": "현재 토큰을 교체할 새 토큰을 입력하세요",
         "tokenConfigured": "설정됨",
@@ -2394,7 +2394,7 @@
         "tokenWillClear": "저장 시 삭제됩니다",
         "tokenRemove": "토큰 삭제",
         "tokenUndoRemove": "실행 취소",
-        "tokenHint": "토큰은 암호화되어 저장되며 저장 후 다시 표시되지 않습니다.",
+        "tokenHint": "암호화되어 저장되며 다시 표시되지 않습니다. Conversions API는 브라우저가 아니라 서버에서 이벤트를 보냅니다.",
         "testEventLabel": "테스트 이벤트 코드",
         "testEventPlaceholder": "예: TEST12345",
         "testEventHint": "선택 사항입니다. Meta는 이 코드로 Events Manager에 테스트 이벤트를 표시합니다.",
@@ -2406,14 +2406,41 @@
         "testEventSent": "테스트 이벤트 전송됨(코드 {code}).",
         "testFailedTitle": "연결을 확인하지 못했습니다",
         "testNetworkError": "연결 테스트를 위해 서버에 연결하지 못했습니다.",
-        "testNeedsSavedCredentials": "테스트하기 전에 Dataset ID와 액세스 토큰을 저장하세요.",
-        "testSavedHint": "저장된 구성을 사용합니다. 새 자격 증명을 테스트하기 전에 변경 사항을 저장하세요.",
+        "testNeedsSavedCredentials": "테스트하기 전에 Pixel ID와 액세스 토큰을 저장하세요.",
+        "testSavedHint": "새 구성을 테스트하려면 변경 사항을 저장하세요. 테스트는 저장된 설정을 사용합니다.",
         "enableRequiresCredentials": "통합을 활성화하려면 Dataset ID와 액세스 토큰을 구성하세요.",
         "embeddedTitle": "Meta Embedded Signup",
         "embeddedBadge": "예정",
-        "embeddedDescription": "이 영역은 공식 Meta Embedded Signup 흐름을 위해 준비되어 있습니다. 현재는 위의 Dataset ID와 액세스 토큰으로 수동 연결을 구성합니다.",
+        "embeddedDescription": "이 공간은 공식 Meta Embedded Signup 흐름을 위해 준비되어 있습니다. 지금은 위의 Pixel ID와 액세스 토큰으로 수동 연결하세요.",
         "signupFutureTitle": "자동 연결",
-        "signupFutureDescription": "곧 자격 증명을 복사하지 않고도 이곳에서 Meta Business 계정을 연결할 수 있습니다."
+        "signupFutureDescription": "곧 자격 증명을 복사하지 않고도 이곳에서 Meta Business 계정을 연결할 수 있습니다.",
+        "steps": {
+          "pixelTitle": "Meta Pixel 연결",
+          "pixelDescription": "Meta Pixel ID를 입력하세요. 전환을 수신하는 데이터셋의 숫자 식별자입니다.",
+          "capiTitle": "Conversions API 활성화",
+          "capiDescription": "승인된 구매를 Meta로 전송하도록 액세스 토큰을 추가하세요. 토큰은 브라우저에 노출되지 않습니다.",
+          "verifyTitle": "연결 확인",
+          "verifyDescription": "Meta가 Pixel과 토큰을 인식하고 WhatsApp Business 계정이 같은 데이터셋을 사용하는지 확인하세요."
+        },
+        "tokenShow": "토큰 보기",
+        "tokenHide": "토큰 숨기기",
+        "statusConfigured": "설정됨",
+        "stepConfigured": "완료",
+        "stepMissing": "필요",
+        "stepVerified": "확인됨",
+        "tokenPausesReader": "토큰을 제거하면 리더가 일시 중지됩니다.",
+        "advancedTitle": "고급 옵션",
+        "hints": {
+          "credentials": "테스트하기 전에 Pixel ID와 액세스 토큰을 저장하세요.",
+          "token": "토큰이 유효하지 않거나 만료되었습니다. Meta에서 새로 생성해 저장하세요.",
+          "permissions": "토큰에 Pixel 이벤트를 관리할 권한이 없습니다. Meta에서 권한을 확인하세요.",
+          "dataset": "설정한 Pixel이 이 계정의 WhatsApp Business 계정과 일치하지 않습니다. ID를 확인하세요.",
+          "version": "서버에 설정된 Graph API 버전이 지원되지 않습니다. 관리자에게 META_API_VERSION 업데이트를 요청하세요.",
+          "rateLimit": "Meta가 현재 요청을 제한하고 있습니다. 몇 분 후 다시 시도하세요.",
+          "network": "Meta 연결을 완료하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+          "identity": "테스트 이벤트에 사용할 전화번호 또는 ctwa_clid가 있는 연락처가 없습니다. 전화번호가 있는 연락처를 추가하세요.",
+          "generic": "Pixel ID와 액세스 토큰을 확인한 후 다시 시도하세요."
+        }
       },
       "card4": {
         "title": "승인 및 보안",
@@ -2450,7 +2477,8 @@
           "remove": "{value} 삭제",
           "duplicate": "이 별칭은 이미 목록에 있습니다.",
           "maxReached": "최대 200개 별칭에 도달했습니다."
-        }
+        },
+        "safetyNote": "승인된 영수증만 전환을 생성합니다. 대기 중, 의심, 중복 및 거부된 영수증은 Meta로 전송되지 않습니다."
       },
       "saveBar": {
         "unsaved": "저장되지 않은 변경 사항",
@@ -2627,13 +2655,13 @@
       "toggleLabel": "자동 처리",
       "toggleHint": "활성화하면 AI가 수신된 영수증을 백그라운드에서 분석합니다.",
       "pendingSave": "이 변경 사항은 저장할 때 적용됩니다.",
-      "metaRequired": "리더를 활성화하기 전에 Meta 연결(Dataset ID 및 액세스 토큰)을 구성하세요.",
-      "metaRequiredLink": "Meta CAPI 설정 열기",
+      "metaRequired": "리더를 활성화하기 전에 Meta Pixel과 Conversions API를 연결하세요.",
+      "metaRequiredLink": "Meta Pixel 및 CAPI 설정 열기",
       "usageTitle": "월간 사용량",
       "usageCount": "{limit}개 중 {used}개 영수증 처리됨",
       "usageReset": "{date}에 할당량이 갱신됩니다",
       "progressLabel": "월간 영수증 할당량 사용량",
-      "byokNote": "자체 API key를 사용하면 플랜에 포함된 AI 할당량을 소모하지 않고 영수증을 처리할 수 있습니다."
+      "byokNote": "자체 API Key 또는 플랫폼에 포함된 모델을 사용할 수 있습니다."
     },
     "providerCard": {
       "title": "AI 제공업체",
@@ -2641,8 +2669,8 @@
       "groupLabel": "AI 제공업체",
       "options": {
         "platform_default": {
-          "name": "WACRM 플랫폼",
-          "description": "플랫폼에 구성된 마스터 키를 사용합니다. 플랜에 포함된 할당량을 소모합니다."
+          "name": "플랫폼 모델",
+          "description": "플랫폼에 포함된 모델을 사용합니다. 플랜에 포함된 할당량을 소모합니다."
         },
         "gemini": {
           "name": "Google Gemini",
@@ -2656,7 +2684,8 @@
           "name": "OpenAI",
           "description": "자체 OpenAI API key로 영수증을 분석합니다."
         }
-      }
+      },
+      "choiceHint": "자체 API Key 또는 플랫폼에 포함된 모델을 사용할 수 있습니다."
     },
     "modelCard": {
       "title": "판독 모델",
@@ -2715,6 +2744,11 @@
       "apiKeyRequired": "선택한 제공업체의 API key를 입력하세요.",
       "apiKeyRequiredForProviderChange": "제공업체를 변경했습니다. 새 제공업체의 API key를 입력하세요.",
       "storedKeyMustBeRemovedForPlatform": "WACRM 플랫폼 제공업체를 사용하기 전에 저장된 API key를 명시적으로 삭제하세요."
+    },
+    "setup": {
+      "title": "제공업체 및 모델",
+      "description": "영수증을 읽는 방식을 선택하세요. 선택한 제공업체에 필요한 항목만 표시됩니다.",
+      "platformReady": "플랫폼 모델이 준비되어 있습니다. API key나 추가 설정이 필요하지 않습니다."
     }
   },
   "Interactive": {
@@ -3310,7 +3344,7 @@
   "Receipts": {
     "page": {
       "title": "영수증",
-      "summary": "{total, plural, =0 {영수증 없음} other {영수증 #개}} · {pending, plural, =0 {대기 0건} other {대기 #건}} · {approved, plural, =0 {승인 0건} other {승인 #건}}",
+      "summary": "{total, plural, =0 {영수증 없음} other {영수증 #개}} · {pending, plural, =0 {검토 필요 0개} other {검토 필요 #개}} · {approved, plural, =0 {승인 0개} other {승인 #개}}",
       "summaryLoading": "활동 불러오는 중…",
       "refresh": "새로고침",
       "refreshing": "새로고침 중…",
@@ -3347,7 +3381,7 @@
         "review": "검토 또는 승인",
         "reviewDesc": "영수증은 자동으로 또는 에이전트가 승인하며, 필요하면 금액을 보정합니다.",
         "capi": "Meta CAPI 전송",
-        "capiDesc": "승인된 구매는 안정적인 이벤트 ID로 Meta Conversions API에 전송됩니다."
+        "capiDesc": "승인된 구매는 중복을 방지하기 위해 안정적인 이벤트 ID와 함께 Meta로 전송됩니다."
       },
       "summaryUnavailable": "활동 요약을 사용할 수 없음"
     },

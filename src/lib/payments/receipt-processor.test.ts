@@ -39,7 +39,7 @@ function rawExtraction(overrides: Record<string, unknown> = {}) {
     receiver_alias_or_cbu: 'casino.demo',
     operation_id: 'OP-1',
     wallet_or_bank: 'Mercado Pago',
-    receipt_datetime: '2026-12-20T15:30:00-03:00',
+    receipt_datetime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
     field_status: {
       amount: 'identified',
       currency: 'identified',

@@ -2026,7 +2026,7 @@
       "inbox": "Bandeja de entrada",
       "members": "Miembros del equipo",
       "api": "Claves de API",
-      "receipts": "Meta CAPI y Comprobantes"
+      "receipts": "Meta Pixel y CAPI"
     },
     "groups": {
       "account": "Cuenta",
@@ -2312,8 +2312,8 @@
       "save": "Guardar"
     },
     "payments": {
-      "pageTitle": "Meta CAPI y Comprobantes",
-      "pageDescription": "Controlá el procesamiento de comprobantes, elegí el proveedor de IA, conectá Meta Conversions API y definí las reglas antifraude.",
+      "pageTitle": "Meta Pixel y Conversions API",
+      "pageDescription": "Conectá tu Meta Pixel y activá Conversions API para enviar las compras aprobadas. Las reglas de aprobación definen qué comprobantes se convierten.",
       "restrictedTitle": "Acceso restringido",
       "restrictedDescription": "Solo los administradores y propietarios de la cuenta pueden ver y modificar la configuración de Meta CAPI y comprobantes.",
       "loadFailed": "No se pudo cargar la configuración.",
@@ -2375,17 +2375,17 @@
       },
       "card3": {
         "title": "Conexión con Meta",
-        "description": "Conectá tu cuenta de Meta para registrar automáticamente las conversiones de compras confirmadas.",
+        "description": "Seguí los tres pasos para conectar tu Pixel y Conversions API. Solo las compras aprobadas se envían a Meta.",
         "connectionTitle": "Estado y credenciales de la conexión",
         "connectionDescription": "Configurá el acceso manual a Meta Conversions API. La prueba de conexión usa las credenciales guardadas.",
         "statusDisconnected": "Sin configurar",
         "statusPaused": "Pausado",
         "statusActive": "Activo",
-        "datasetLabel": "Dataset ID",
+        "datasetLabel": "ID del Pixel (Dataset)",
         "datasetPlaceholder": "Ej. 1234567890",
-        "datasetHint": "Identificador numérico del dataset de Meta que recibirá los eventos Purchase.",
-        "datasetInvalid": "El Dataset ID solo puede contener números.",
-        "tokenLabel": "Token de acceso",
+        "datasetHint": "Solo números. Lo encontrás en Meta Events Manager como Pixel ID o Dataset ID.",
+        "datasetInvalid": "El ID del Pixel solo puede contener números.",
+        "tokenLabel": "Token de acceso de Conversions API",
         "tokenPlaceholder": "Ingresá el token de acceso de Meta",
         "tokenReplacePlaceholder": "Ingresá un token nuevo para reemplazar el actual",
         "tokenConfigured": "Configurado",
@@ -2394,7 +2394,7 @@
         "tokenWillClear": "Se eliminará al guardar",
         "tokenRemove": "Eliminar token",
         "tokenUndoRemove": "Deshacer",
-        "tokenHint": "El token se guarda cifrado y no se vuelve a mostrar después de guardarlo.",
+        "tokenHint": "Se guarda cifrado y nunca se vuelve a mostrar. Conversions API envía los eventos desde el servidor, no desde el navegador.",
         "testEventLabel": "Código de evento de prueba",
         "testEventPlaceholder": "Ej. TEST12345",
         "testEventHint": "Opcional. Meta muestra los eventos de prueba en Events Manager con este código.",
@@ -2406,14 +2406,41 @@
         "testEventSent": "Evento de prueba enviado (código {code}).",
         "testFailedTitle": "No se pudo verificar la conexión",
         "testNetworkError": "No se pudo conectar con el servidor para probar la conexión.",
-        "testNeedsSavedCredentials": "Guardá un Dataset ID y un token de acceso antes de probar.",
-        "testSavedHint": "Usa la configuración guardada. Guardá los cambios antes de probar credenciales nuevas.",
+        "testNeedsSavedCredentials": "Guardá el ID del Pixel y el token de acceso antes de probar.",
+        "testSavedHint": "Guardá los cambios para probar la nueva configuración. La prueba usa los datos guardados.",
         "enableRequiresCredentials": "Para habilitar la integración, configurá un Dataset ID y un token de acceso.",
         "embeddedTitle": "Meta Embedded Signup",
         "embeddedBadge": "Próximamente",
-        "embeddedDescription": "Este espacio queda preparado para el flujo oficial de Meta Embedded Signup. Por ahora, la conexión se configura manualmente con el Dataset ID y el token de acceso de arriba.",
+        "embeddedDescription": "Este espacio queda preparado para el flujo oficial de Meta Embedded Signup. Por ahora, conectá manualmente con el ID del Pixel y el token de acceso de arriba.",
         "signupFutureTitle": "Conexión automática",
-        "signupFutureDescription": "Próximamente vas a poder conectar tu cuenta de Meta Business desde acá sin copiar credenciales."
+        "signupFutureDescription": "Próximamente vas a poder conectar tu cuenta de Meta Business desde acá sin copiar credenciales.",
+        "steps": {
+          "pixelTitle": "Conectar Meta Pixel",
+          "pixelDescription": "Ingresá el ID de tu Pixel de Meta. Es el identificador numérico del conjunto de datos que recibe las conversiones.",
+          "capiTitle": "Activar Conversions API",
+          "capiDescription": "Agregá un token de acceso para que el servidor envíe las compras aprobadas a Meta. El token nunca se expone en el navegador.",
+          "verifyTitle": "Verificar conexión",
+          "verifyDescription": "Comprobá que Meta reconozca tu Pixel y el token, y que tu cuenta de WhatsApp Business use el mismo conjunto de datos."
+        },
+        "tokenShow": "Mostrar token",
+        "tokenHide": "Ocultar token",
+        "statusConfigured": "Configurado",
+        "stepConfigured": "Listo",
+        "stepMissing": "Falta",
+        "stepVerified": "Verificado",
+        "tokenPausesReader": "Al eliminar el token, el lector se pausará.",
+        "advancedTitle": "Opciones avanzadas",
+        "hints": {
+          "credentials": "Guardá el ID del Pixel y el token de acceso antes de probar.",
+          "token": "El token no es válido o venció. Generá uno nuevo en Meta y guardalo.",
+          "permissions": "El token no tiene permisos para gestionar eventos del Pixel. Revisá sus permisos en Meta.",
+          "dataset": "El Pixel configurado no coincide con la cuenta de WhatsApp Business de esta cuenta. Revisá el ID.",
+          "version": "La versión de Graph API configurada en el servidor no es compatible. Pedile a tu administrador que actualice META_API_VERSION.",
+          "rateLimit": "Meta está limitando las solicitudes por ahora. Intentá nuevamente en unos minutos.",
+          "network": "No se pudo completar la conexión con Meta. Revisá tu conexión e intentá nuevamente.",
+          "identity": "No hay un contacto con teléfono o ctwa_clid para el evento de prueba. Cargá un contacto con teléfono.",
+          "generic": "Revisá el ID del Pixel y el token de acceso, y volvé a intentar."
+        }
       },
       "card4": {
         "title": "Aprobación y seguridad",
@@ -2450,7 +2477,8 @@
           "remove": "Eliminar {value}",
           "duplicate": "Ese alias ya está en la lista.",
           "maxReached": "Llegaste al máximo de 200 alias."
-        }
+        },
+        "safetyNote": "Solo los comprobantes aprobados generan una conversión. Los pendientes, sospechosos, duplicados y rechazados nunca se envían a Meta."
       },
       "saveBar": {
         "unsaved": "Cambios pendientes",
@@ -2627,13 +2655,13 @@
       "toggleLabel": "Procesamiento automático",
       "toggleHint": "Cuando está activo, la IA analiza en segundo plano los comprobantes recibidos.",
       "pendingSave": "Este cambio se aplicará al guardar.",
-      "metaRequired": "Antes de activar el lector, configurá la conexión con Meta (Dataset ID y token de acceso).",
-      "metaRequiredLink": "Abrir configuración de Meta CAPI",
+      "metaRequired": "Antes de activar el lector, conectá Meta Pixel y Conversions API.",
+      "metaRequiredLink": "Abrir configuración de Meta Pixel y CAPI",
       "usageTitle": "Consumo mensual",
       "usageCount": "{used} de {limit} comprobantes procesados",
       "usageReset": "La cuota se renueva el {date}",
       "progressLabel": "Uso de la cuota mensual de comprobantes",
-      "byokNote": "Podés utilizar tu propia API key para procesar comprobantes sin consumir la cuota de IA incluida en tu plan."
+      "byokNote": "Podés utilizar tu propia API Key o el modelo incluido en la plataforma."
     },
     "providerCard": {
       "title": "Proveedor de IA",
@@ -2641,8 +2669,8 @@
       "groupLabel": "Proveedor de IA",
       "options": {
         "platform_default": {
-          "name": "Plataforma WACRM",
-          "description": "Usa las claves maestras configuradas por la plataforma. Consume la cuota incluida en tu plan."
+          "name": "Modelo de la plataforma",
+          "description": "Usa el modelo incluido en la plataforma. Consume la cuota incluida en tu plan."
         },
         "gemini": {
           "name": "Google Gemini",
@@ -2656,7 +2684,8 @@
           "name": "OpenAI",
           "description": "Usa tu propia API key de OpenAI para analizar comprobantes."
         }
-      }
+      },
+      "choiceHint": "Podés utilizar tu propia API Key o el modelo incluido en la plataforma."
     },
     "modelCard": {
       "title": "Modelo de lectura",
@@ -2715,6 +2744,11 @@
       "apiKeyRequired": "Ingresá una API key para el proveedor seleccionado.",
       "apiKeyRequiredForProviderChange": "Cambiaste de proveedor. Ingresá una API key del nuevo proveedor.",
       "storedKeyMustBeRemovedForPlatform": "Eliminá explícitamente tu API key guardada antes de usar el proveedor Plataforma WACRM."
+    },
+    "setup": {
+      "title": "Proveedor y modelo",
+      "description": "Elegí cómo se leerán los comprobantes. Solo vas a ver los datos necesarios para el proveedor seleccionado.",
+      "platformReady": "El modelo de la plataforma ya está listo. No necesitás configurar una API key ni nada más."
     }
   },
   "Interactive": {
@@ -3310,7 +3344,7 @@
   "Receipts": {
     "page": {
       "title": "Comprobantes",
-      "summary": "{total, plural, =0 {Sin comprobantes} =1 {1 comprobante} other {# comprobantes}} · {pending, plural, =0 {0 pendientes} =1 {1 pendiente} other {# pendientes}} · {approved, plural, =0 {0 aprobados} =1 {1 aprobado} other {# aprobados}}",
+      "summary": "{total, plural, =0 {Sin comprobantes} =1 {1 comprobante} other {# comprobantes}} · {pending, plural, =0 {0 por revisar} =1 {1 por revisar} other {# por revisar}} · {approved, plural, =0 {0 aprobados} =1 {1 aprobado} other {# aprobados}}",
       "summaryLoading": "Cargando actividad…",
       "refresh": "Actualizar",
       "refreshing": "Actualizando…",
@@ -3347,7 +3381,7 @@
         "review": "Revisión o aprobación",
         "reviewDesc": "Los comprobantes se aprueban automáticamente o por un agente, con el importe corregido si hace falta.",
         "capi": "Envío a Meta CAPI",
-        "capiDesc": "Las compras aprobadas se envían a Meta Conversions API con un identificador de evento estable."
+        "capiDesc": "Las compras aprobadas se envían a Meta con un identificador de evento estable para evitar duplicados."
       },
       "summaryUnavailable": "Resumen de actividad no disponible"
     },

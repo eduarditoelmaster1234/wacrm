@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Check } from 'lucide-react';
 
 import { RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
@@ -51,6 +52,12 @@ export function RadioOptionCard({
           {description}
         </span>
       </span>
+      {selected ? (
+        <Check
+          aria-hidden
+          className="text-primary mt-0.5 size-4 shrink-0"
+        />
+      ) : null}
     </label>
   );
 }

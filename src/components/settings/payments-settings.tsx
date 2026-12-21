@@ -1,11 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  Eye,
+  EyeOff,
   Info,
+  KeyRound,
   Loader2,
   LockKeyhole,
   Plus,
@@ -20,7 +31,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/use-auth';
 import { CURRENCIES } from '@/lib/currency';
 import { cn } from '@/lib/utils';
-import type { ApprovalMode, ConfigAiProvider } from '@/lib/payments/types';
+import type { ApprovalMode } from '@/lib/payments/types';
+import {
+  getMetaConnectionState,
+  isValidMetaPixelId,
+  metaTestHintKey,
+  normalizeMetaPixelId,
+  shouldPauseForCredentialRemoval,
+} from '@/lib/payments-ui/meta-connection';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,7 +52,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { RadioOptionCard } from '@/components/ui/radio-option-card';
-import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/dashboard/skeleton';
 import { MetaEmbeddedSignupSlot } from '@/components/payments/meta-embedded-signup-slot';
 import type {
@@ -43,18 +61,12 @@ import type {
   CapiTestResponse,
 } from '@/components/payments/types';
 
-import {
-  RECEIPT_AI_DEFAULT_MODELS,
-  RECEIPT_AI_PROVIDERS,
-} from '@/lib/payments-ui/receipt-ai-meta';
-
 import { SettingsPanelHead } from './settings-panel-head';
 import { SettingsChip, StatusDot } from './settings-chip';
 
 const APPROVAL_MODES: readonly ApprovalMode[] = ['manual', 'auto'] as const;
 
 interface Draft {
-  enabled: boolean;
   datasetId: string;
   testEventCode: string;
   defaultCurrency: string;
@@ -62,8 +74,6 @@ interface Draft {
   allowedAliases: string[];
   maxAge: string;
   minConfidence: string;
-  aiProvider: ConfigAiProvider;
-  aiModel: string;
 }
 
 interface FieldErrors {
@@ -83,7 +93,6 @@ type TestResult =
 
 function draftFromConfig(config: CapiConfig): Draft {
   return {
-    enabled: config.enabled,
     datasetId: config.dataset_id ?? '',
     testEventCode: config.test_event_code ?? '',
     defaultCurrency: (config.default_currency || 'ARS').toUpperCase(),
@@ -97,8 +106,6 @@ function draftFromConfig(config: CapiConfig): Draft {
     ),
     maxAge: String(config.max_receipt_age_hours),
     minConfidence: String(config.min_confidence_score),
-    aiProvider: config.ai_provider,
-    aiModel: config.ai_model ?? '',
   };
 }
 
@@ -144,33 +151,63 @@ function buildCurrencyOptions(
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
-function formatLocaleDate(iso: string | null, locale: string): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
-      date
-    );
-  } catch {
-    return date.toISOString();
-  }
-}
-
 function SettingsSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      {Array.from({ length: 4 }, (_, index) => (
+      {Array.from({ length: 3 }, (_, index) => (
         <div
           key={index}
           className="border-border/70 bg-card rounded-2xl border p-4"
         >
           <Skeleton className="h-4 w-40" />
           <Skeleton className="mt-2 h-3 w-72 max-w-full" />
-          <Skeleton className="mt-4 h-24 w-full rounded-xl" />
+          <Skeleton className="mt-4 h-20 w-full rounded-xl" />
         </div>
       ))}
     </div>
+  );
+}
+
+function SetupStep({
+  step,
+  title,
+  description,
+  status,
+  children,
+}: {
+  step: number;
+  title: string;
+  description: string;
+  status?: ReactNode;
+  children: ReactNode;
+}) {
+  const titleId = `meta-setup-step-${step}`;
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="bg-primary-soft text-primary mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+        >
+          {step}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3
+              id={titleId}
+              className="text-foreground text-sm font-semibold"
+            >
+              {title}
+            </h3>
+            {status}
+          </div>
+          <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+            {description}
+          </p>
+        </div>
+      </div>
+      <div className="pl-0 sm:pl-9">{children}</div>
+    </section>
   );
 }
 
@@ -189,9 +226,8 @@ export function PaymentsSettings() {
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const [accessToken, setAccessToken] = useState('');
+  const [showToken, setShowToken] = useState(false);
   const [clearAccessToken, setClearAccessToken] = useState(false);
-  const [aiApiKey, setAiApiKey] = useState('');
-  const [clearAiApiKey, setClearAiApiKey] = useState(false);
 
   const [aliasInput, setAliasInput] = useState('');
   const [aliasError, setAliasError] = useState<string | null>(null);
@@ -207,9 +243,8 @@ export function PaymentsSettings() {
     setConfig(next);
     setDraft(draftFromConfig(next));
     setAccessToken('');
+    setShowToken(false);
     setClearAccessToken(false);
-    setAiApiKey('');
-    setClearAiApiKey(false);
     setAliasInput('');
     setAliasError(null);
     setFieldErrors({});
@@ -265,8 +300,7 @@ export function PaymentsSettings() {
   const dirty = Boolean(
     draft &&
     baseline &&
-    (draft.enabled !== baseline.enabled ||
-      draft.datasetId !== baseline.datasetId ||
+    (draft.datasetId !== baseline.datasetId ||
       draft.testEventCode !== baseline.testEventCode ||
       draft.defaultCurrency !== baseline.defaultCurrency ||
       draft.approvalMode !== baseline.approvalMode ||
@@ -276,12 +310,8 @@ export function PaymentsSettings() {
       ) ||
       draft.maxAge !== baseline.maxAge ||
       draft.minConfidence !== baseline.minConfidence ||
-      draft.aiProvider !== baseline.aiProvider ||
-      draft.aiModel !== baseline.aiModel ||
       accessToken.trim() !== '' ||
-      aiApiKey.trim() !== '' ||
-      clearAccessToken ||
-      clearAiApiKey)
+      clearAccessToken)
   );
 
   useEffect(() => {
@@ -316,27 +346,6 @@ export function PaymentsSettings() {
     [config?.default_currency, draft?.defaultCurrency, locale]
   );
 
-  const handleProviderChange = (next: ConfigAiProvider) => {
-    if (!draft) return;
-    const currentModel = draft.aiModel.trim();
-    const isKnownDefault = Object.values(RECEIPT_AI_DEFAULT_MODELS).some(
-      (model) => model && model === currentModel
-    );
-    patchDraft({
-      aiProvider: next,
-      aiModel:
-        !currentModel || isKnownDefault
-          ? (RECEIPT_AI_DEFAULT_MODELS[next] ?? '')
-          : draft.aiModel,
-    });
-  };
-
-  const suggestions = useMemo(() => {
-    if (!draft) return [];
-    const model = RECEIPT_AI_DEFAULT_MODELS[draft.aiProvider];
-    return model ? [model] : [];
-  }, [draft]);
-
   const handleAddAlias = () => {
     if (!draft || saving) return;
     const value = aliasInput.trim();
@@ -370,9 +379,8 @@ export function PaymentsSettings() {
     if (!config || saving) return;
     setDraft(draftFromConfig(config));
     setAccessToken('');
+    setShowToken(false);
     setClearAccessToken(false);
-    setAiApiKey('');
-    setClearAiApiKey(false);
     setAliasInput('');
     setAliasError(null);
     setFieldErrors({});
@@ -391,21 +399,14 @@ export function PaymentsSettings() {
   const handleClearAccessToken = () => {
     setClearAccessToken(true);
     setAccessToken('');
+    setShowToken(false);
     setTestResult(null);
     setSaveError(null);
     setJustSaved(false);
   };
 
-  const handleAiApiKeyChange = (value: string) => {
-    setAiApiKey(value);
-    if (clearAiApiKey) setClearAiApiKey(false);
-    setSaveError(null);
-    setJustSaved(false);
-  };
-
-  const handleClearAiApiKey = () => {
-    setClearAiApiKey(true);
-    setAiApiKey('');
+  const handleUndoClearAccessToken = () => {
+    setClearAccessToken(false);
     setSaveError(null);
     setJustSaved(false);
   };
@@ -414,8 +415,8 @@ export function PaymentsSettings() {
     if (!config || !draft || savingRef.current) return;
 
     const errors: FieldErrors = {};
-    const dataset = draft.datasetId.trim();
-    if (dataset && !/^\d{1,32}$/.test(dataset)) {
+    const dataset = normalizeMetaPixelId(draft.datasetId);
+    if (dataset && !isValidMetaPixelId(dataset)) {
       errors.dataset = t('card3.datasetInvalid');
     }
     const age = Number(draft.maxAge);
@@ -446,17 +447,7 @@ export function PaymentsSettings() {
     }
     setFieldErrors({});
 
-    const tokenWillExist =
-      accessToken.trim() !== '' || (config.hasAccessToken && !clearAccessToken);
-    if (draft.enabled && (!dataset || !tokenWillExist)) {
-      const message = t('card3.enableRequiresCredentials');
-      setSaveError(message);
-      toast.error(message);
-      return;
-    }
-
     const payload: CapiConfigUpdatePayload = {
-      enabled: draft.enabled,
       dataset_id: dataset || null,
       test_event_code: draft.testEventCode.trim() || null,
       default_currency: draft.defaultCurrency.trim().toUpperCase(),
@@ -468,15 +459,24 @@ export function PaymentsSettings() {
       ),
       max_receipt_age_hours: age,
       min_confidence_score: confidence,
-      ai_provider: draft.aiProvider,
-      ai_model: draft.aiModel.trim() || null,
     };
     const token = accessToken.trim();
     if (token) payload.access_token = token;
     else if (clearAccessToken) payload.clear_access_token = true;
-    const aiKey = aiApiKey.trim();
-    if (aiKey) payload.ai_api_key = aiKey;
-    else if (clearAiApiKey) payload.clear_ai_api_key = true;
+
+    // Removing the Pixel ID or access token pauses an active reader
+    // instead of failing the save with an "enable requires credentials"
+    // error. The backend enforces the same rule for other clients.
+    if (
+      shouldPauseForCredentialRemoval(config, {
+        datasetId: dataset,
+        accessToken: token,
+        clearAccessToken,
+        hasStoredToken: config.hasAccessToken,
+      })
+    ) {
+      payload.enabled = false;
+    }
 
     savingRef.current = true;
     setSaving(true);
@@ -637,41 +637,18 @@ export function PaymentsSettings() {
     );
   }
 
-  const usagePct =
-    config.monthly_receipt_limit > 0
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            Math.round(
-              (config.receipts_used_this_month / config.monthly_receipt_limit) *
-                100
-            )
-          )
-        )
-      : 0;
-  const usageTone =
-    usagePct >= 100
-      ? 'bg-destructive'
-      : usagePct >= 80
-        ? 'bg-status-warning'
-        : 'bg-primary';
-  const resetDate = formatLocaleDate(config.quota_reset_at, locale);
-
-  const metaConfigured = Boolean(config.dataset_id && config.hasAccessToken);
-  const metaStatusLabel = !metaConfigured
-    ? t('card3.statusDisconnected')
-    : config.enabled
-      ? t('card3.statusActive')
-      : t('card3.statusPaused');
+  const metaState = getMetaConnectionState(config);
+  const metaStatusLabel = metaState.complete
+    ? t('card3.statusConfigured')
+    : t('card3.statusDisconnected');
   const canTest = Boolean(config.dataset_id && config.hasAccessToken);
-
-  const providerPlaceholder =
-    draft.aiProvider === 'platform_default'
-      ? t('card2.modelPlaceholderPlatform')
-      : t('card2.modelPlaceholder', {
-          model: RECEIPT_AI_DEFAULT_MODELS[draft.aiProvider] ?? '',
-        });
+  const testDisabled = !canTest || testing || saving || dirty;
+  const pixelTypedInvalid =
+    draft.datasetId.trim() !== '' && !isValidMetaPixelId(draft.datasetId);
+  const pixelInvalid = Boolean(fieldErrors.dataset) || pixelTypedInvalid;
+  const pixelHint = pixelInvalid
+    ? t('card3.datasetInvalid')
+    : t('card3.datasetHint');
 
   const tokenChip = clearAccessToken ? (
     <SettingsChip variant="warn">{t('card3.tokenWillClear')}</SettingsChip>
@@ -684,16 +661,26 @@ export function PaymentsSettings() {
     <SettingsChip variant="muted">{t('card3.tokenNotConfigured')}</SettingsChip>
   );
 
-  const aiKeyChip = clearAiApiKey ? (
-    <SettingsChip variant="warn">{t('card2.byokWillClear')}</SettingsChip>
-  ) : config.hasAiApiKey ? (
+  const pixelChip = metaState.pixelConfigured ? (
     <SettingsChip variant="ok">
       <StatusDot tone="ok" />
-      {t('card2.byokConfigured')}
+      {t('card3.stepConfigured')}
     </SettingsChip>
   ) : (
-    <SettingsChip variant="muted">{t('card2.byokNotConfigured')}</SettingsChip>
+    <SettingsChip variant="muted">{t('card3.stepMissing')}</SettingsChip>
   );
+
+  const capiChip = metaState.capiConfigured ? (
+    <SettingsChip variant="ok">
+      <StatusDot tone="ok" />
+      {t('card3.stepConfigured')}
+    </SettingsChip>
+  ) : (
+    <SettingsChip variant="muted">{t('card3.stepMissing')}</SettingsChip>
+  );
+
+  const tokenWillPause =
+    clearAccessToken && config.enabled && draft.datasetId.trim() !== '';
 
   return (
     <section className="max-w-3xl pb-2">
@@ -703,395 +690,118 @@ export function PaymentsSettings() {
       />
 
       <div className="flex flex-col gap-4">
-        {/* Card 1 — activation and usage */}
+        {/* Meta Pixel + Conversions API setup */}
         <Card>
           <CardHeader>
-            <CardTitle>{t('card1.title')}</CardTitle>
-            <CardDescription>{t('card1.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="border-border/70 bg-background/25 flex items-center justify-between gap-4 rounded-xl border px-3.5 py-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <Label
-                  htmlFor="payments-enabled"
-                  className="text-foreground text-sm"
-                >
-                  {t('card1.enabledLabel')}
-                </Label>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {t('card1.enabledHint')}
-                </p>
+                <CardTitle>{t('card3.title')}</CardTitle>
+                <CardDescription className="mt-1">
+                  {t('card3.description')}
+                </CardDescription>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span
+              <SettingsChip variant={metaState.complete ? 'ok' : 'muted'}>
+                {metaState.complete ? <StatusDot tone="ok" /> : null}
+                {metaStatusLabel}
+              </SettingsChip>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-0">
+            <SetupStep
+              step={1}
+              title={t('card3.steps.pixelTitle')}
+              description={t('card3.steps.pixelDescription')}
+              status={pixelChip}
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="capi-dataset-id">
+                  {t('card3.datasetLabel')}
+                </Label>
+                <Input
+                  id="capi-dataset-id"
+                  name="dataset_id"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={32}
+                  value={draft.datasetId}
+                  onChange={(e) => {
+                    patchDraft({ datasetId: e.target.value });
+                    clearFieldError('dataset');
+                    setTestResult(null);
+                  }}
+                  placeholder={t('card3.datasetPlaceholder')}
+                  disabled={saving}
+                  aria-invalid={pixelInvalid}
+                  aria-describedby="capi-dataset-hint"
+                />
+                <p
+                  id="capi-dataset-hint"
                   className={cn(
-                    'inline-flex items-center gap-1.5 text-xs font-medium',
-                    draft.enabled ? 'text-status-good' : 'text-muted-foreground'
+                    'text-xs leading-relaxed',
+                    pixelInvalid ? 'text-destructive' : 'text-muted-foreground'
                   )}
                 >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'size-1.5 shrink-0 rounded-full',
-                      draft.enabled ? 'bg-status-good' : 'bg-status-disabled'
-                    )}
-                  />
-                  {draft.enabled
-                    ? t('card1.statusActive')
-                    : t('card1.statusPaused')}
-                </span>
-                <Switch
-                  id="payments-enabled"
-                  checked={draft.enabled}
-                  onCheckedChange={(checked) =>
-                    patchDraft({ enabled: checked })
-                  }
-                  disabled={saving}
-                  aria-label={t('card1.enabledLabel')}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-foreground font-medium">
-                  {t('card1.usageTitle')}
-                </span>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {config.receipts_used_this_month} /{' '}
-                  {config.monthly_receipt_limit}
-                </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-label={t('card1.progressLabel')}
-                aria-valuemin={0}
-                aria-valuemax={Math.max(config.monthly_receipt_limit, 1)}
-                aria-valuenow={config.receipts_used_this_month}
-                aria-valuetext={t('card1.usageCount', {
-                  used: config.receipts_used_this_month,
-                  limit: config.monthly_receipt_limit,
-                })}
-                className="bg-muted h-1.5 w-full overflow-hidden rounded-full"
-              >
-                <div
-                  className={cn('h-full rounded-full', usageTone)}
-                  style={{ width: `${usagePct}%` }}
-                />
-              </div>
-              <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="tabular-nums">
-                  {t('card1.usageCount', {
-                    used: config.receipts_used_this_month,
-                    limit: config.monthly_receipt_limit,
-                  })}
-                </span>
-                <span className="tabular-nums">{usagePct}%</span>
-              </div>
-              {resetDate ? (
-                <p className="text-muted-foreground text-xs">
-                  {t('card1.usageReset', { date: resetDate })}
+                  {pixelHint}
                 </p>
-              ) : null}
-            </div>
+              </div>
+            </SetupStep>
 
-            <div className="border-border/60 bg-card-2/30 text-muted-foreground flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs leading-relaxed">
-              <Info
-                aria-hidden
-                className="text-brand-cyan mt-0.5 size-3.5 shrink-0"
-              />
-              <p>
-                <span className="text-foreground font-medium">
-                  {t('card1.byokTitle')}.
-                </span>{' '}
-                {t('card1.byokDescription')}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+            <Separator className="my-4" />
 
-        {/* Card 2 — AI reader */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('card2.title')}</CardTitle>
-            <CardDescription>{t('card2.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <RadioGroup
-              value={draft.aiProvider}
-              onValueChange={(value) =>
-                handleProviderChange(value as ConfigAiProvider)
-              }
-              disabled={saving}
-              aria-label={t('card2.providerGroupLabel')}
-              name="ai_provider"
-              className="gap-2"
+            <SetupStep
+              step={2}
+              title={t('card3.steps.capiTitle')}
+              description={t('card3.steps.capiDescription')}
+              status={capiChip}
             >
-              {RECEIPT_AI_PROVIDERS.map((provider) => (
-                <RadioOptionCard
-                  key={provider}
-                  value={provider}
-                  selected={draft.aiProvider === provider}
-                  title={t(`card2.providers.${provider}.name`)}
-                  description={t(`card2.providers.${provider}.description`)}
-                  disabled={saving}
-                />
-              ))}
-            </RadioGroup>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="receipt-ai-model">{t('card2.modelLabel')}</Label>
-              <Input
-                id="receipt-ai-model"
-                name="ai_model"
-                value={draft.aiModel}
-                onChange={(e) => patchDraft({ aiModel: e.target.value })}
-                placeholder={providerPlaceholder}
-                maxLength={200}
-                autoComplete="off"
-                spellCheck={false}
-                disabled={saving}
-                aria-describedby="receipt-ai-model-hint"
-              />
-              <p
-                id="receipt-ai-model-hint"
-                className="text-muted-foreground text-xs"
-              >
-                {draft.aiProvider === 'platform_default'
-                  ? t('card2.modelHintPlatform')
-                  : t('card2.modelHint')}
-              </p>
-              {suggestions.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  <span className="text-muted-foreground text-[11px]">
-                    {t('card2.suggestionsLabel')}:
-                  </span>
-                  {suggestions.map((model) => {
-                    const active = draft.aiModel.trim() === model;
-                    return (
-                      <button
-                        key={model}
-                        type="button"
-                        onClick={() => patchDraft({ aiModel: model })}
-                        aria-pressed={active}
-                        disabled={saving}
-                        className={cn(
-                          'focus-visible:ring-primary/25 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:ring-3 focus-visible:outline-none disabled:opacity-60',
-                          active
-                            ? 'border-primary/40 bg-primary/12 text-primary'
-                            : 'border-border bg-card/50 text-muted-foreground hover:border-primary/30 hover:text-foreground'
-                        )}
-                      >
-                        {model}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="border-border/70 bg-background/25 flex flex-col gap-2 rounded-xl border p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="receipt-ai-api-key">
-                  {t('card2.byokLabel')}
-                </Label>
-                {aiKeyChip}
-              </div>
-              <Input
-                id="receipt-ai-api-key"
-                name="ai_api_key"
-                type="password"
-                value={aiApiKey}
-                onChange={(e) => handleAiApiKeyChange(e.target.value)}
-                placeholder={
-                  config.hasAiApiKey && !clearAiApiKey
-                    ? t('card2.byokReplacePlaceholder')
-                    : t('card2.byokPlaceholder')
-                }
-                autoComplete="new-password"
-                spellCheck={false}
-                disabled={saving}
-                aria-describedby="receipt-ai-key-hint"
-              />
-              <p
-                id="receipt-ai-key-hint"
-                className="text-muted-foreground text-xs leading-relaxed"
-              >
-                {t('card2.byokHint')} {t('card2.byokQuotaHint')}
-              </p>
-              {aiApiKey.trim() && config.hasAiApiKey && !clearAiApiKey ? (
-                <p className="text-status-warning text-xs">
-                  {t('card2.byokWillReplace')}
-                </p>
-              ) : null}
-              {clearAiApiKey ? (
-                <div className="border-status-warning/30 bg-status-warning/10 text-status-warning flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
-                  <span>{t('card2.byokWillClear')}</span>
-                  <button
-                    type="button"
-                    onClick={() => setClearAiApiKey(false)}
-                    disabled={saving}
-                    className="hover:bg-status-warning/15 focus-visible:ring-status-warning inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
-                  >
-                    <RotateCcw aria-hidden className="size-3" />
-                    {t('card2.byokUndoRemove')}
-                  </button>
-                </div>
-              ) : config.hasAiApiKey && !aiApiKey.trim() ? (
-                <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleClearAiApiKey}
-                    disabled={saving}
-                  >
-                    <Trash2 aria-hidden className="size-3.5" />
-                    {t('card2.byokRemove')}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Card 3 — Meta connection */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('card3.title')}</CardTitle>
-            <CardDescription>{t('card3.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
-            <div className="flex flex-col gap-4">
-              <div className="border-border/70 bg-background/25 rounded-xl border p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-foreground text-sm font-medium">
-                      {t('card3.connectionTitle')}
-                    </p>
-                    <p className="text-muted-foreground mt-1 max-w-prose text-xs leading-relaxed">
-                      {t('card3.connectionDescription')}
-                    </p>
-                  </div>
-                  <SettingsChip
-                    variant={
-                      !metaConfigured ? 'muted' : config.enabled ? 'ok' : 'warn'
-                    }
-                  >
-                    {metaConfigured ? <StatusDot tone="ok" /> : null}
-                    {metaStatusLabel}
-                  </SettingsChip>
-                </div>
-                <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <div className="border-border/60 bg-card/50 rounded-lg border px-3 py-2">
-                    <dt className="text-muted-foreground text-[10px] font-semibold tracking-wide uppercase">
-                      {t('card3.datasetLabel')}
-                    </dt>
-                    <dd className="text-foreground mt-0.5 truncate font-mono text-xs">
-                      {config.dataset_id ?? t('card3.statusDisconnected')}
-                    </dd>
-                  </div>
-                  <div className="border-border/60 bg-card/50 rounded-lg border px-3 py-2">
-                    <dt className="text-muted-foreground text-[10px] font-semibold tracking-wide uppercase">
-                      {t('card3.tokenLabel')}
-                    </dt>
-                    <dd className="text-foreground mt-0.5 text-xs">
-                      {config.hasAccessToken
-                        ? t('card3.tokenConfigured')
-                        : t('card3.tokenNotConfigured')}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="capi-dataset-id">
-                    {t('card3.datasetLabel')}
-                  </Label>
-                  <Input
-                    id="capi-dataset-id"
-                    name="dataset_id"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    spellCheck={false}
-                    maxLength={32}
-                    value={draft.datasetId}
-                    onChange={(e) => {
-                      patchDraft({ datasetId: e.target.value });
-                      clearFieldError('dataset');
-                      setTestResult(null);
-                    }}
-                    placeholder={t('card3.datasetPlaceholder')}
-                    disabled={saving}
-                    aria-invalid={Boolean(fieldErrors.dataset)}
-                    aria-describedby="capi-dataset-hint"
-                  />
-                  <p
-                    id="capi-dataset-hint"
-                    className={cn(
-                      'text-xs',
-                      fieldErrors.dataset
-                        ? 'text-destructive'
-                        : 'text-muted-foreground'
-                    )}
-                  >
-                    {fieldErrors.dataset ?? t('card3.datasetHint')}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="capi-test-event-code">
-                    {t('card3.testEventLabel')}
-                  </Label>
-                  <Input
-                    id="capi-test-event-code"
-                    name="test_event_code"
-                    autoComplete="off"
-                    spellCheck={false}
-                    maxLength={128}
-                    value={draft.testEventCode}
-                    onChange={(e) =>
-                      patchDraft({ testEventCode: e.target.value })
-                    }
-                    placeholder={t('card3.testEventPlaceholder')}
-                    disabled={saving}
-                    aria-describedby="capi-test-event-hint"
-                  />
-                  <p
-                    id="capi-test-event-hint"
-                    className="text-muted-foreground text-xs"
-                  >
-                    {t('card3.testEventHint')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-border/70 bg-background/25 flex flex-col gap-2 rounded-xl border p-3.5">
+              <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="capi-access-token">
                     {t('card3.tokenLabel')}
                   </Label>
                   {tokenChip}
                 </div>
-                <Input
-                  id="capi-access-token"
-                  name="access_token"
-                  type="password"
-                  value={accessToken}
-                  onChange={(e) => handleAccessTokenChange(e.target.value)}
-                  placeholder={
-                    clearAccessToken
-                      ? t('card3.tokenWillClear')
-                      : config.hasAccessToken
-                        ? t('card3.tokenReplacePlaceholder')
-                        : t('card3.tokenPlaceholder')
-                  }
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  disabled={saving}
-                  aria-describedby="capi-token-hint"
-                />
+                <div className="relative">
+                  <Input
+                    id="capi-access-token"
+                    name="access_token"
+                    type={showToken ? 'text' : 'password'}
+                    value={accessToken}
+                    onChange={(e) => handleAccessTokenChange(e.target.value)}
+                    placeholder={
+                      clearAccessToken
+                        ? t('card3.tokenWillClear')
+                        : config.hasAccessToken
+                          ? t('card3.tokenReplacePlaceholder')
+                          : t('card3.tokenPlaceholder')
+                    }
+                    autoComplete="new-password"
+                    spellCheck={false}
+                    maxLength={2048}
+                    disabled={saving}
+                    className="pr-10"
+                    aria-describedby="capi-token-hint"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowToken((prev) => !prev)}
+                    aria-label={
+                      showToken
+                        ? t('card3.tokenHide')
+                        : t('card3.tokenShow')
+                    }
+                    aria-pressed={showToken}
+                    disabled={saving}
+                    className="text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-primary/25 absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-colors focus-visible:ring-3 focus-visible:outline-none disabled:opacity-60"
+                  >
+                    {showToken ? (
+                      <EyeOff aria-hidden className="size-4" />
+                    ) : (
+                      <Eye aria-hidden className="size-4" />
+                    )}
+                  </button>
+                </div>
                 <p
                   id="capi-token-hint"
                   className="text-muted-foreground text-xs leading-relaxed"
@@ -1110,7 +820,7 @@ export function PaymentsSettings() {
                     <span>{t('card3.tokenWillClear')}</span>
                     <button
                       type="button"
-                      onClick={() => setClearAccessToken(false)}
+                      onClick={handleUndoClearAccessToken}
                       disabled={saving}
                       className="hover:bg-status-warning/15 focus-visible:ring-status-warning inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
                     >
@@ -1126,21 +836,44 @@ export function PaymentsSettings() {
                       size="sm"
                       onClick={handleClearAccessToken}
                       disabled={saving}
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 aria-hidden className="size-3.5" />
                       {t('card3.tokenRemove')}
                     </Button>
                   </div>
                 ) : null}
+                {tokenWillPause ? (
+                  <p className="text-status-warning flex items-start gap-1.5 text-xs leading-relaxed">
+                    <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                    <span>{t('card3.tokenPausesReader')}</span>
+                  </p>
+                ) : null}
               </div>
+            </SetupStep>
 
+            <Separator className="my-4" />
+
+            <SetupStep
+              step={3}
+              title={t('card3.steps.verifyTitle')}
+              description={t('card3.steps.verifyDescription')}
+              status={
+                testResult?.ok ? (
+                  <SettingsChip variant="ok">
+                    <CheckCircle2 aria-hidden />
+                    {t('card3.stepVerified')}
+                  </SettingsChip>
+                ) : undefined
+              }
+            >
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => void handleTest()}
-                    disabled={!canTest || testing || saving}
+                    disabled={testDisabled}
                     aria-busy={testing}
                   >
                     {testing ? (
@@ -1210,11 +943,16 @@ export function PaymentsSettings() {
                         </>
                       ) : (
                         <>
-                          <span className="break-words">
+                          <span className="block">
+                            {t(
+                              `card3.hints.${metaTestHintKey(testResult.code)}`
+                            )}
+                          </span>
+                          <span className="mt-1 block break-words text-xs opacity-90">
                             {testResult.message}
                           </span>
                           {testResult.code ? (
-                            <span className="mt-1 block font-mono text-[11px] opacity-80">
+                            <span className="mt-1 block font-mono text-[11px] opacity-75">
                               {testResult.code}
                             </span>
                           ) : null}
@@ -1223,20 +961,65 @@ export function PaymentsSettings() {
                     </AlertDescription>
                   </Alert>
                 ) : null}
+
+                <details className="group border-border/70 bg-background/25 rounded-lg border">
+                  <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-primary/25 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                    <span className="flex items-center gap-1.5">
+                      <KeyRound aria-hidden className="size-3.5" />
+                      {t('card3.advancedTitle')}
+                    </span>
+                    <ChevronDown
+                      aria-hidden
+                      className="size-3.5 transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <div className="border-border/60 flex flex-col gap-1.5 border-t px-3 py-3">
+                    <Label htmlFor="capi-test-event-code">
+                      {t('card3.testEventLabel')}
+                    </Label>
+                    <Input
+                      id="capi-test-event-code"
+                      name="test_event_code"
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={128}
+                      value={draft.testEventCode}
+                      onChange={(e) =>
+                        patchDraft({ testEventCode: e.target.value })
+                      }
+                      placeholder={t('card3.testEventPlaceholder')}
+                      disabled={saving}
+                      aria-describedby="capi-test-event-hint"
+                    />
+                    <p
+                      id="capi-test-event-hint"
+                      className="text-muted-foreground text-xs leading-relaxed"
+                    >
+                      {t('card3.testEventHint')}
+                    </p>
+                  </div>
+                </details>
               </div>
-            </div>
+            </SetupStep>
+
+            <Separator className="my-4" />
 
             <MetaEmbeddedSignupSlot />
           </CardContent>
         </Card>
 
-        {/* Card 4 — approval and anti-fraud */}
+        {/* Approval and anti-fraud rules */}
         <Card>
           <CardHeader>
             <CardTitle>{t('card4.title')}</CardTitle>
             <CardDescription>{t('card4.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            <p className="border-border/70 bg-card-2/30 text-muted-foreground flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed">
+              <Info aria-hidden className="text-brand-cyan mt-0.5 size-3.5 shrink-0" />
+              <span>{t('card4.safetyNote')}</span>
+            </p>
+
             <RadioGroup
               value={draft.approvalMode}
               onValueChange={(value) =>
@@ -1245,7 +1028,7 @@ export function PaymentsSettings() {
               disabled={saving}
               aria-label={t('card4.modeGroupLabel')}
               name="approval_mode"
-              className="gap-2"
+              className="gap-2 sm:grid-cols-2"
             >
               {APPROVAL_MODES.map((mode) => (
                 <RadioOptionCard
@@ -1286,7 +1069,7 @@ export function PaymentsSettings() {
                 <p
                   id="capi-currency-hint"
                   className={cn(
-                    'text-xs',
+                    'text-xs leading-relaxed',
                     fieldErrors.currency
                       ? 'text-destructive'
                       : 'text-muted-foreground'
@@ -1324,7 +1107,7 @@ export function PaymentsSettings() {
                 <p
                   id="capi-max-age-hint"
                   className={cn(
-                    'text-xs',
+                    'text-xs leading-relaxed',
                     fieldErrors.maxAge
                       ? 'text-destructive'
                       : 'text-muted-foreground'
@@ -1359,7 +1142,7 @@ export function PaymentsSettings() {
                 <p
                   id="capi-min-confidence-hint"
                   className={cn(
-                    'text-xs',
+                    'text-xs leading-relaxed',
                     fieldErrors.minConfidence
                       ? 'text-destructive'
                       : 'text-muted-foreground'

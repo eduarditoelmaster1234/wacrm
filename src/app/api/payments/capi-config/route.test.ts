@@ -282,4 +282,23 @@ describe('PUT /api/payments/capi-config', () => {
     expect(res.body).toMatchObject({ code: 'capi_credentials_required' })
     expect(fakeDb.rows('meta_capi_configs')).toHaveLength(0)
   })
+
+  it('pauses an active integration when credentials are explicitly removed', async () => {
+    fakeDb.seed('meta_capi_configs', [
+      makeReceiptConfig({
+        enabled: true,
+        dataset_id: '1234567890',
+        access_token_encrypted: encrypt('existing-token'),
+      }),
+    ])
+    const res = await put({ clear_access_token: true })
+    expect(res.status).toBe(200)
+    const row = fakeDb.rows('meta_capi_configs')[0]
+    expect(row.access_token_encrypted).toBeNull()
+    expect(row.enabled).toBe(false)
+    expect(res.body).toMatchObject({
+      enabled: false,
+      hasAccessToken: false,
+    })
+  })
 })

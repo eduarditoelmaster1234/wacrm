@@ -1,6 +1,16 @@
-# Payment receipts reader + Meta Conversions API (Business Messaging)
+# Payment receipts reader + Meta Pixel / Conversions API (Business Messaging)
 
-Backend implemented in Paso 2A. No UI changes are included.
+## Where to configure it
+
+- **AI receipt reader** (`/agents`): activation switch, monthly usage, provider
+  (`platform_default`, Gemini, Anthropic, OpenAI), model and encrypted API key.
+  The configuration is saved through `PUT /api/payments/capi-config` using only
+  the AI/reader fields.
+- **Meta Pixel + Conversions API** (`/settings?tab=receipts`): three guided
+  steps (Pixel/dataset ID → Conversions API access token → real connection
+  test), plus approval and anti-fraud rules. Credentials stay server-side and
+  are never returned to the browser. A modular placeholder is reserved for the
+  future Meta Embedded Signup flow; it does not fake an OAuth connection.
 
 ## Flow
 
@@ -33,14 +43,25 @@ vision model reported no relevant manipulation signals. It does **not**
 confirm that a bank transfer settled. Visual flags absent is not proof of
 authenticity.
 
-## Meta CAPI (WhatsApp Business Messaging)
+## Meta CAPI (WhatsApp Business Messaging) and Pixel ID
 
 - Endpoint: `POST https://graph.facebook.com/{version}/{dataset_id}/events`
   using WACRM's `metaApiVersion()` / `metaApiBase()` helpers.
 - Required app permissions: `whatsapp_business_management`,
   `whatsapp_business_manage_events`, plus Meta's Marketing API Access Tier.
-- `dataset_id` is the Dataset associated with the WhatsApp Business Account
-  (not a Pixel ID). `GET /{WABA_ID}/dataset` is used to check the association.
+- In Meta, the Pixel ID and the dataset ID are the same numeric identifier for
+  the Events Manager dataset. WACRM stores it in `dataset_id` and labels it
+  "Pixel ID (Dataset)" in the UI. `GET /{WABA_ID}/dataset` checks that the
+  dataset belongs to the account's WhatsApp Business Account.
+- WACRM sends the `Purchase` event from the server through CAPI, because
+  WhatsApp receipt conversions do not happen in a customer-facing browser
+  session. There is no browser Pixel snippet or client-side conversion event
+  in this repository; the settings screen does not claim one is active.
+- Deduplication: every approved receipt gets one immutable
+  `capi_event_id` (`wacrm:receipt:<receipt id>`) and a stable
+  `capi_event_time`. Retries reuse both, so Meta can deduplicate any retried
+  `Purchase` event. A future browser Pixel sending the same event, if added on
+  a web surface, must use the same `event_id` and `event_name`.
 - `META_API_VERSION` defaults to WACRM's `v21.0` (minimum enforced for
   Business Messaging CAPI). Current Meta docs use `v27.0`; set
   `META_API_VERSION=v27.0` in the deployment when appropriate.
@@ -89,10 +110,11 @@ authenticity.
 
 1. Apply `supabase/migrations/071_payment_receipts_and_capi.sql`.
 2. Configure a Meta app with the permissions above, a Business Messaging
-   Dataset ID, and an access token; save them through
-   `PUT /api/payments/capi-config` (encrypted at rest) and test with
+   Dataset (Pixel ID), and an access token; save them from
+   `/settings?tab=receipts` (or `PUT /api/payments/capi-config`, encrypted at
+   rest) and use the connection test backed by
    `POST /api/payments/capi-config/test`.
-3. Configure allowed receiver aliases/CBU/CVU, approval mode, currency, AI
-   provider/model/key, and plan limits per account.
+3. Configure allowed receiver aliases/CBU/CVU, approval mode, currency and AI
+   provider/model/key in the UI (plan limits via the config API).
 4. Provision at least one platform AI key (unless every account uses BYOK).
 5. Schedule the protected `/api/payments/cron` endpoint.

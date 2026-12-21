@@ -48,7 +48,7 @@ function MetaItem({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-muted-foreground text-[10px] font-semibold tracking-wide uppercase">
+      <dt className="text-muted-foreground text-[11px] font-medium">
         {label}
       </dt>
       <dd className="mt-0.5">
@@ -125,7 +125,7 @@ export function ReceiptCard({
                   {amountText}
                 </span>
                 {currency ? (
-                  <span className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+                  <span className="text-muted-foreground text-[11px] font-semibold">
                     {currency}
                   </span>
                 ) : null}
@@ -206,7 +206,7 @@ export function ReceiptCard({
             fallback={t('card.confidenceMissing')}
           />
           <div className="min-w-0">
-            <dt className="text-muted-foreground text-[10px] font-semibold tracking-wide uppercase">
+            <dt className="text-muted-foreground text-[11px] font-medium">
               {t('card.capi')}
             </dt>
             <dd className="mt-0.5">
