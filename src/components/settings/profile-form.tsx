@@ -290,11 +290,11 @@ export function ProfileForm() {
               required
             />
             {emailChangePending && (
-              <p className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+              <p className="flex items-start gap-2 rounded-md border border-status-warning/30 bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
                 <Mail className="mt-0.5 size-3.5 shrink-0" />
                 <span>
-                  {t.rich('emailChangeHint', { 
-                    oldEmail: profile?.email || '', 
+                  {t.rich('emailChangeHint', {
+                    oldEmail: profile?.email || '',
                     newEmail: email,
                     bold: (chunks: React.ReactNode) => <strong>{chunks}</strong>
                   })}

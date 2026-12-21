@@ -10,7 +10,7 @@ import {
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X, SquarePen } from "lucide-react";
+import { MessageSquare, Search, ChevronDown, X, SquarePen } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
@@ -25,6 +25,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useCan } from "@/hooks/use-can";
+import { avatarTone, initialsOfName } from "@/components/ui/avatar-tone";
 
 interface ConversationListProps {
   activeConversationId: string | null;
@@ -43,9 +44,15 @@ interface ConversationListProps {
 }
 
 const STATUS_COLORS: Record<ConversationStatus, string> = {
-  open: "bg-primary",
-  pending: "bg-amber-500",
+  open: "bg-neon",
+  pending: "bg-brand-orange",
   closed: "bg-muted-foreground",
+};
+
+const STATUS_KEY: Record<ConversationStatus, string> = {
+  open: "statusOpen",
+  pending: "statusPending",
+  closed: "statusClosed",
 };
 
 
@@ -61,7 +68,7 @@ export function ConversationList({
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
   const canSend = useCan("send-messages");
-  
+
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
     { label: t("filterAll"), value: "all" },
     { label: t("filterUnread"), value: "unread" },
@@ -227,188 +234,201 @@ export function ConversationList({
     [onSelect]
   );
 
-  const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
-
   return (
     // w-full on mobile so the list occupies the whole viewport when it's
-    // the single pane showing; fixed 320px on desktop where it shares the
+    // the single pane showing; fixed 336px on desktop where it shares the
     // row with the thread + contact sidebar.
-    <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-80">
-      {/* Search + Filter */}
-      <div className="space-y-2 border-b border-border p-3">
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={handleSearchChange}
-              placeholder={t("searchPlaceholder")}
-              className="border-border bg-muted pl-9 text-sm text-foreground placeholder-muted-foreground focus:border-primary/50"
-            />
+    <div className="flex h-full w-full min-w-0 flex-col border-r border-border/70 bg-card lg:w-[21rem] lg:shrink-0">
+      {/* Search + filters */}
+      <div className="shrink-0 border-b border-border/70 px-3 pt-3 pb-3">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="truncate font-heading text-sm font-semibold text-foreground">
+              {t("title")}
+            </h2>
+            <span className="rounded-full bg-card-2 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums">
+              {filtered.length}
+            </span>
           </div>
           {onNewConversation && (
             <GatedButton
-              variant="outline"
+              variant="default"
               size="icon"
               canAct={canSend}
               gateReason={tGate("reasons.sendMessages")}
               title={t("newMessage")}
               aria-label={t("newMessage")}
               onClick={onNewConversation}
-              className="shrink-0"
+              className="size-8 shrink-0 rounded-lg"
             >
-              <SquarePen className="h-4 w-4" />
+              <SquarePen className="size-4" />
             </GatedButton>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
-                {activeFilter?.label ?? t("filterAll")}
-                <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className="border-border bg-popover"
-            >
-              {FILTER_OPTIONS.map((opt) => (
-                <DropdownMenuItem
-                  key={opt.value}
-                  onClick={() => setFilter(opt.value)}
-                  className={cn(
-                    "text-sm",
-                    filter === opt.value
-                      ? "text-primary"
-                      : "text-popover-foreground"
-                  )}
-                >
-                  {opt.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {tags.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className={cn(
-                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                  selectedTagIds.length > 0
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {t("tags")}
-                {selectedTagIds.length > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                    {selectedTagIds.length}
-                  </span>
-                )}
-                <ChevronDown className="h-3 w-3" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="max-h-64 w-56 border-border bg-popover"
-              >
-                {tags.map((t) => (
-                  <DropdownMenuCheckboxItem
-                    key={t.id}
-                    checked={selectedTagIds.includes(t.id)}
-                    onCheckedChange={() => toggleTag(t.id)}
-                    className="text-sm text-popover-foreground"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: t.color }}
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </span>
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
-          {companies.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className={cn(
-                  "inline-flex max-w-40 items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                  selectedCompany
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="truncate">{selectedCompany ?? t("company")}</span>
-                <ChevronDown className="h-3 w-3 shrink-0" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="max-h-64 w-56 border-border bg-popover"
-              >
-                <DropdownMenuItem
-                  onClick={() => setSelectedCompany(null)}
-                  className={cn(
-                    "text-sm",
-                    selectedCompany === null
-                      ? "text-primary"
-                      : "text-popover-foreground"
-                  )}
-                >
-                  {t("allCompanies")}
-                </DropdownMenuItem>
-                {companies.map((co) => (
-                  <DropdownMenuItem
-                    key={co}
-                    onClick={() => setSelectedCompany(co)}
-                    className={cn(
-                      "text-sm",
-                      selectedCompany === co
-                        ? "text-primary"
-                        : "text-popover-foreground"
-                    )}
-                  >
-                    <span className="truncate">{co}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            value={search}
+            onChange={handleSearchChange}
+            placeholder={t("searchPlaceholder")}
+            className="h-9 rounded-xl border-border/70 bg-background/50 pl-8 text-sm text-foreground placeholder:text-muted-foreground/80 hover:border-brand-cyan/40 focus-visible:border-brand-cyan focus-visible:ring-brand-cyan/20"
+          />
         </div>
 
+        <div
+          role="group"
+          aria-label={t("filterAll")}
+          className="-mx-1 mt-2.5 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {FILTER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={filter === opt.value}
+              onClick={() => setFilter(opt.value)}
+              className={cn(
+                "shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors",
+                filter === opt.value
+                  ? "border-brand-cyan/45 bg-brand-cyan/15 text-brand-cyan"
+                  : "border-border/70 bg-card-2/40 text-muted-foreground hover:bg-card-2 hover:text-foreground",
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        {(tags.length > 0 || companies.length > 0) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {tags.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(
+                    "inline-flex h-7 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition-colors",
+                    selectedTagIds.length > 0
+                      ? "border-brand-violet/45 bg-brand-violet/15 text-brand-violet"
+                      : "border-border/70 bg-card-2/40 text-muted-foreground hover:bg-card-2 hover:text-foreground",
+                  )}
+                >
+                  {t("tags")}
+                  {selectedTagIds.length > 0 && (
+                    <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-violet px-1 text-[9px] font-bold text-brand-violet-foreground">
+                      {selectedTagIds.length}
+                    </span>
+                  )}
+                  <ChevronDown className="size-3" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-64 w-56">
+                  {tags.map((t) => (
+                    <DropdownMenuCheckboxItem
+                      key={t.id}
+                      checked={selectedTagIds.includes(t.id)}
+                      onCheckedChange={() => toggleTag(t.id)}
+                      className="text-sm text-popover-foreground"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: t.color }}
+                        />
+                        <span className="truncate">{t.name}</span>
+                      </span>
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            {companies.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(
+                    "inline-flex h-7 max-w-40 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition-colors",
+                    selectedCompany
+                      ? "border-brand-cyan/45 bg-brand-cyan/15 text-brand-cyan"
+                      : "border-border/70 bg-card-2/40 text-muted-foreground hover:bg-card-2 hover:text-foreground",
+                  )}
+                >
+                  <span className="truncate">
+                    {selectedCompany ?? t("company")}
+                  </span>
+                  <ChevronDown className="size-3 shrink-0" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-64 w-56">
+                  <DropdownMenuItem
+                    onClick={() => setSelectedCompany(null)}
+                    className={cn(
+                      "text-sm",
+                      selectedCompany === null
+                        ? "text-brand-cyan"
+                        : "text-popover-foreground",
+                    )}
+                  >
+                    {t("allCompanies")}
+                  </DropdownMenuItem>
+                  {companies.map((co) => (
+                    <DropdownMenuItem
+                      key={co}
+                      onClick={() => setSelectedCompany(co)}
+                      className={cn(
+                        "text-sm",
+                        selectedCompany === co
+                          ? "text-brand-cyan"
+                          : "text-popover-foreground",
+                      )}
+                    >
+                      <span className="truncate">{co}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        )}
+
         {hasContactFilters && (
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {selectedTagIds.map((id) => {
               const tag = tagsById.get(id);
               return (
                 <button
                   key={id}
+                  type="button"
                   onClick={() => toggleTag(id)}
-                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
+                  className="inline-flex items-center gap-1 rounded-full border border-brand-violet/40 bg-brand-violet/15 px-2 py-0.5 text-[11px] font-medium text-brand-violet transition-colors hover:bg-brand-violet/25"
                 >
                   <span
                     className="h-1.5 w-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: tag?.color ?? "var(--muted-foreground)" }}
+                    style={{
+                      backgroundColor:
+                        tag?.color ?? "var(--muted-foreground)",
+                    }}
                   />
-                  <span className="max-w-24 truncate">{tag?.name ?? t("tags")}</span>
-                  <X className="h-3 w-3" />
+                  <span className="max-w-24 truncate">
+                    {tag?.name ?? t("tags")}
+                  </span>
+                  <X className="size-3" />
                 </button>
               );
             })}
             {selectedCompany && (
               <button
+                type="button"
                 onClick={() => setSelectedCompany(null)}
-                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
+                className="inline-flex items-center gap-1 rounded-full border border-brand-cyan/40 bg-brand-cyan/15 px-2 py-0.5 text-[11px] font-medium text-brand-cyan transition-colors hover:bg-brand-cyan/25"
               >
                 <span className="max-w-24 truncate">{selectedCompany}</span>
-                <X className="h-3 w-3" />
+                <X className="size-3" />
               </button>
             )}
             <button
+              type="button"
               onClick={clearContactFilters}
-              className="px-1 text-[11px] text-muted-foreground hover:text-foreground"
+              className="px-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
             >
               {t("clearAll")}
             </button>
@@ -425,14 +445,19 @@ export function ConversationList({
       <ScrollArea className="min-h-0 flex-1">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-12 text-center">
-            <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
+          <div className="flex flex-col items-center px-4 py-12 text-center">
+            <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-card-2 text-muted-foreground">
+              <MessageSquare className="size-5" />
+            </span>
+            <p className="text-sm text-muted-foreground">
+              {t("noConversations")}
+            </p>
           </div>
         ) : (
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-0.5 p-1.5">
             {filtered.map((conv) => (
               <ConversationItem
                 key={conv.id}
@@ -463,9 +488,10 @@ function ConversationItem({
   t,
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
+  const tThread = useTranslations("Inbox.messageThread");
   const contact = conversation.contact;
   const displayName = contact?.name || contact?.phone || t("unknown");
-  const initials = displayName.charAt(0).toUpperCase();
+  const tone = avatarTone(contact?.id ?? displayName);
 
   const handleClick = useCallback(() => {
     onSelect(conversation);
@@ -480,53 +506,89 @@ function ConversationItem({
 
   return (
     <button
+      type="button"
       onClick={handleClick}
+      aria-current={isActive ? "true" : undefined}
       className={cn(
-        "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70"
+        "group relative flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-150",
+        isActive ? "bg-primary/10" : "hover:bg-card-2/55",
       )}
     >
-      {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
-        {contact?.avatar_url ? (
-          <img
-            src={contact.avatar_url}
-            alt={displayName}
-            className="h-10 w-10 rounded-full object-cover"
-          />
-        ) : (
-          initials
-        )}
-      </div>
+      {isActive && (
+        <span
+          aria-hidden
+          className="absolute top-1/2 left-0 h-8 w-[3px] -translate-y-1/2 rounded-r-full bg-primary"
+        />
+      )}
+
+      {/* Avatar — deterministic vibrant tone, status dot on the corner */}
+      <span className="relative shrink-0">
+        <span
+          className="flex size-11 items-center justify-center overflow-hidden rounded-full text-[13px] font-bold shadow-[0_0_0_1px_rgb(255_255_255/0.08)]"
+          style={{ backgroundColor: tone.bg, color: tone.fg }}
+        >
+          {contact?.avatar_url ? (
+            <img
+              src={contact.avatar_url}
+              alt={displayName}
+              loading="lazy"
+              className="size-11 rounded-full object-cover"
+            />
+          ) : (
+            initialsOfName(displayName)
+          )}
+        </span>
+        <span
+          aria-hidden
+          className={cn(
+            "absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-card",
+            STATUS_COLORS[conversation.status],
+          )}
+        />
+      </span>
 
       {/* Content */}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span
+            className={cn(
+              "truncate text-sm text-foreground",
+              conversation.unread_count > 0
+                ? "font-semibold"
+                : "font-medium",
+            )}
+          >
             {displayName}
           </span>
-          <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
-        </div>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-muted-foreground">
+          <span className="shrink-0 text-[10px] font-medium text-muted-foreground tabular-nums">
+            {timeAgo}
+          </span>
+        </span>
+        <span className="mt-0.5 flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              "truncate text-xs",
+              conversation.unread_count > 0
+                ? "text-foreground/85"
+                : "text-muted-foreground",
+            )}
+          >
             {conversation.last_message_text || t("noMessagesYet")}
-          </p>
-          <div className="flex shrink-0 items-center gap-1.5">
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
             {conversation.unread_count > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                {conversation.unread_count}
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-magenta px-1.5 text-[10px] font-bold text-magenta-foreground shadow-[0_4px_12px_-4px_var(--brand-magenta)]">
+                {conversation.unread_count > 99
+                  ? "99+"
+                  : conversation.unread_count}
               </span>
             )}
-            <span
-              className={cn(
-                "h-2 w-2 rounded-full",
-                STATUS_COLORS[conversation.status]
-              )}
-              title={conversation.status}
-            />
-          </div>
-        </div>
-      </div>
+            <span className="sr-only">
+              {tThread(STATUS_KEY[conversation.status])}
+            </span>
+          </span>
+        </span>
+      </span>
     </button>
   );
 }

@@ -15,14 +15,14 @@ import { useFormatDuration } from './use-format-duration'
 type Tone = 'critical' | 'warning' | 'serious' | 'calm'
 
 const TONE_CLASS: Record<Tone, string> = {
-  critical: 'bg-status-critical/12 text-status-critical',
-  warning: 'bg-status-warning/14 text-status-warning',
-  serious: 'bg-status-serious/12 text-status-serious',
-  calm: 'bg-muted text-muted-foreground',
+  critical: 'bg-status-critical/15 text-status-critical',
+  warning: 'bg-status-warning/15 text-status-warning',
+  serious: 'bg-status-serious/15 text-status-serious',
+  calm: 'bg-secondary text-muted-foreground',
 }
 
 const TILE_CLASS =
-  'group flex w-full items-center gap-3 rounded-xl bg-card px-4 py-3 text-left ring-1 ring-foreground/10 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+  'group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-left transition-[background-color,border-color,box-shadow] hover:border-primary/35 hover:bg-card-2/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
 function TileBody({
   icon: Icon,
@@ -39,12 +39,12 @@ function TileBody({
 }) {
   return (
     <>
-      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', TONE_CLASS[tone])}>
+      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', TONE_CLASS[tone])}>
         <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="text-xl leading-none font-semibold text-foreground tabular-nums">{value}</span>
+          <span className="font-heading text-2xl leading-none font-semibold text-foreground tabular-nums">{value}</span>
           <span className="truncate text-sm text-foreground/90">{label}</span>
         </span>
         <span className="mt-1 block truncate text-xs text-muted-foreground">{meta}</span>

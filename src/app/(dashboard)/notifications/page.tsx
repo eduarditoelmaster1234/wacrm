@@ -195,9 +195,9 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("description")}
           </p>
@@ -218,11 +218,11 @@ export default function NotificationsPage() {
       </div>
 
       {notifications.length === 0 ? (
-        <div className="flex h-48 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            <Bell className="h-6 w-6 text-primary" />
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 px-6 py-16 text-center">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-magenta/12">
+            <Bell className="size-6 text-magenta" />
           </div>
-          <p className="mt-3 text-sm font-medium text-foreground">
+          <p className="mt-3 font-heading text-base font-semibold text-foreground">
             {t("emptyTitle")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -244,23 +244,23 @@ export default function NotificationsPage() {
                   type="button"
                   onClick={() => handleClick(n)}
                   className={cn(
-                    "flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors",
+                    "flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-4 text-left transition-colors",
                     isUnread
-                      ? "border-primary/30 bg-primary/5 hover:border-primary/50"
-                      : "border-border bg-card hover:border-border/70",
+                      ? "border-magenta/30 bg-magenta/[0.06] hover:border-magenta/50 hover:bg-magenta/10"
+                      : "border-border/70 bg-card hover:border-primary/30 hover:bg-card-2/40",
                   )}
                 >
                   <div
                     className={cn(
                       "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg",
-                      isUnread ? "bg-primary/15" : "bg-muted",
+                      isUnread ? "bg-magenta/12" : "bg-muted",
                     )}
                     aria-hidden
                   >
                     <Icon
                       className={cn(
                         "h-5 w-5",
-                        isUnread ? "text-primary" : "text-muted-foreground",
+                        isUnread ? "text-magenta" : "text-muted-foreground",
                       )}
                     />
                   </div>
@@ -277,7 +277,7 @@ export default function NotificationsPage() {
                       {isUnread && (
                         <span
                           aria-label={t("unread")}
-                          className="h-2 w-2 flex-shrink-0 rounded-full bg-primary"
+                          className="size-2 flex-shrink-0 rounded-full bg-magenta"
                         />
                       )}
                     </div>

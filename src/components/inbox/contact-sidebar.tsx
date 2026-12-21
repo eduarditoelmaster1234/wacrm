@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { canSendMessages } from "@/lib/auth/roles";
-import { cn } from "@/lib/utils";
 import type { Contact, Deal, ContactNote, Tag } from "@/types";
 import {
   Phone,
@@ -35,6 +34,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
+import { avatarTone } from "@/components/ui/avatar-tone";
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -163,7 +163,10 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
   if (!contact) {
     return (
-      <div className="flex h-full w-70 items-center justify-center border-l border-border bg-card">
+      <div className="flex h-full w-72 flex-col items-center justify-center gap-3 border-l border-border/70 bg-card px-6 text-center">
+        <span className="flex size-12 items-center justify-center rounded-2xl bg-card-2 text-muted-foreground">
+          <User className="size-5" />
+        </span>
         <p className="text-sm text-muted-foreground">{tThread("selectConversation")}</p>
       </div>
     );
@@ -172,65 +175,79 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const displayName = contact.name || contactHandle(contact);
   const initials = displayName.charAt(0).toUpperCase();
 
+  const tone = avatarTone(contact.id ?? displayName);
+
   return (
-    <div className="flex h-full w-70 flex-col border-l border-border bg-card">
+    <div className="flex h-full w-72 flex-col border-l border-border/70 bg-card">
       <ScrollArea className="flex-1">
         <div className="p-4">
           {/* Contact Info */}
-          <div className="flex flex-col items-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-lg font-semibold text-foreground">
+          <div className="flex flex-col items-center rounded-2xl border border-border/60 bg-card-2/35 px-4 py-5 text-center">
+            <div
+              className="flex size-16 items-center justify-center overflow-hidden rounded-full text-lg font-bold shadow-[0_0_0_4px_var(--card-2),0_0_0_5px_var(--border)]"
+              style={{ backgroundColor: tone.bg, color: tone.fg }}
+            >
               {contact.avatar_url ? (
                 <img
                   src={contact.avatar_url}
                   alt={displayName}
-                  className="h-16 w-16 rounded-full object-cover"
+                  loading="lazy"
+                  className="size-16 rounded-full object-cover"
                 />
               ) : (
                 initials
               )}
             </div>
-            <h3 className="mt-3 text-sm font-semibold text-foreground">
+            <h3 className="mt-3 truncate max-w-full font-heading text-base font-semibold text-foreground">
               {displayName}
             </h3>
             {contact.company && (
-              <p className="text-xs text-muted-foreground">{contact.company}</p>
+              <p className="mt-0.5 truncate max-w-full text-xs text-muted-foreground">
+                {contact.company}
+              </p>
             )}
           </div>
 
           {/* Phone */}
-          <div className="mt-4 space-y-2">
+          <div className="mt-3 space-y-1.5">
             <button
               onClick={handleCopyPhone}
               style={{ cursor: "pointer" }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted"
+              className="group flex w-full items-center gap-2.5 rounded-xl border border-border/60 bg-card-2/30 px-3 py-2 text-left text-sm text-foreground transition-colors hover:border-primary/35 hover:bg-card-2/60"
             >
-              <Phone className="h-4 w-4 text-muted-foreground" />
-              <span className="flex-1 text-left">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-cyan/12 text-brand-cyan">
+                <Phone className="size-3.5" />
+              </span>
+              <span className="flex-1 truncate text-xs font-medium tabular-nums">
                 {contactHandle(contact)}
               </span>
               {copied ? (
-                <Check className="h-3 w-3 text-primary" />
+                <Check className="size-3.5 text-status-good" />
               ) : (
-                <Copy className="h-3 w-3 text-muted-foreground" />
+                <Copy className="size-3.5 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100" />
               )}
             </button>
 
             {contact.email && (
-              <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">
-                <Mail className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{contact.email}</span>
+              <div className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card-2/30 px-3 py-2 text-sm">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-violet/12 text-brand-violet">
+                  <Mail className="size-3.5" />
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {contact.email}
+                </span>
               </div>
             )}
           </div>
 
           {/* Divider */}
-          <div className="my-4 border-t border-border" />
+          <div className="my-4 border-t border-border/70" />
 
           {/* Tags */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                <TagIcon className="h-3 w-3" />
+              <div className="flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <TagIcon className="size-3 text-brand-violet" />
                 {tSidebar("tags")}
               </div>
               {canManageContactTags && (
@@ -238,7 +255,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                   <DropdownMenuTrigger
                     disabled={savingTags}
                     style={{ cursor: savingTags ? "not-allowed" : "pointer" }}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card-2/50 px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-50"
                   >
                     <Plus className="h-3 w-3" />
                     {tSidebar("addTags")}
@@ -282,10 +299,11 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 tags.map((tag) => (
                   <span
                     key={tag.contact_tag_id}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
                     style={{
                       backgroundColor: `${tag.color}20`,
                       color: tag.color,
+                      boxShadow: `inset 0 0 0 1px ${tag.color}40`,
                     }}
                   >
                     <span>{tag.name}</span>
@@ -309,12 +327,12 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           </div>
 
           {/* Divider */}
-          <div className="my-4 border-t border-border" />
+          <div className="my-4 border-t border-border/70" />
 
           {/* Active Deals */}
           <div>
-            <div className="flex items-center gap-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              <DollarSign className="h-3 w-3" />
+            <div className="flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <DollarSign className="size-3 text-gold" />
               {tSidebar("deals")}
             </div>
             <div className="mt-2 space-y-2">
@@ -324,19 +342,19 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 deals.map((deal) => (
                   <div
                     key={deal.id}
-                    className="rounded-lg bg-muted px-3 py-2"
+                    className="rounded-xl border border-border/60 bg-card-2/40 px-3 py-2.5"
                   >
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="truncate text-sm font-medium text-foreground">
                       {deal.title}
                     </p>
-                    <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-gold tabular-nums">
                         {deal.currency ?? "$"}
                         {deal.value.toLocaleString()}
                       </span>
                       {deal.stage && (
                         <span
-                          className="rounded-full px-1.5 py-0.5 text-[10px]"
+                          className="truncate rounded-full px-2 py-0.5 text-[10px] font-medium"
                           style={{
                             backgroundColor: `${deal.stage.color}20`,
                             color: deal.stage.color,
@@ -353,12 +371,12 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           </div>
 
           {/* Divider */}
-          <div className="my-4 border-t border-border" />
+          <div className="my-4 border-t border-border/70" />
 
           {/* Notes */}
           <div>
-            <div className="flex items-center gap-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              <StickyNote className="h-3 w-3" />
+            <div className="flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <StickyNote className="size-3 text-brand-orange" />
               {tSidebar("notes")}
             </div>
             <div className="mt-2">
@@ -368,11 +386,11 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                   onChange={(e) => setNewNote(e.target.value)}
                   placeholder={tSidebar("addNotePlaceholder")}
                   rows={2}
-                  className="flex-1 resize-none rounded-lg border border-border bg-muted px-3 py-2 text-xs text-foreground placeholder-muted-foreground outline-none focus:border-primary/50"
+                  className="flex-1 resize-none rounded-xl border border-border/80 bg-background/50 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/75 outline-none transition-[border-color,box-shadow] focus:border-primary/50 focus:ring-2 focus:ring-primary/15"
                 />
                 <Button
                   size="sm"
-                  className="h-auto bg-primary px-2 hover:bg-primary/90"
+                  className="size-9 shrink-0 rounded-xl p-0"
                   onClick={handleAddNote}
                   disabled={!newNote.trim() || addingNote}
                 >
@@ -384,9 +402,9 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 {notes.map((note) => (
                   <div
                     key={note.id}
-                    className="rounded-lg bg-muted px-3 py-2"
+                    className="rounded-xl border border-border/60 bg-card-2/40 px-3 py-2"
                   >
-                    <p className="whitespace-pre-wrap text-xs text-muted-foreground">
+                    <p className="whitespace-pre-wrap text-xs text-foreground/85">
                       {note.note_text}
                     </p>
                     <p className="mt-1 text-[10px] text-muted-foreground">

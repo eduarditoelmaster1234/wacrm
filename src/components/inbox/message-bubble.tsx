@@ -150,11 +150,11 @@ function StatusIcon({
     case "delivered":
       return <CheckCheck className="h-3 w-3 text-muted-foreground" />;
     case "read":
-      return <CheckCheck className="h-3 w-3 text-blue-400" />;
+      return <CheckCheck className="h-3 w-3 text-chat-out-foreground" />;
     case "failed":
       return (
         <span className="inline-flex" title={title ?? undefined}>
-          <XCircle className="h-3 w-3 text-red-400" />
+          <XCircle className="h-3 w-3 text-destructive" />
         </span>
       );
     default:
@@ -252,8 +252,8 @@ function MessageContent({
             className={cn(
               "mb-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium",
               isAgent
-                ? "bg-primary-foreground/20 text-primary-foreground"
-                : "bg-primary/20 text-primary",
+                ? "bg-black/20 text-chat-out-foreground"
+                : "bg-primary/15 text-primary",
             )}
           >
             <LayoutTemplate className="h-3 w-3" />
@@ -277,7 +277,7 @@ function MessageContent({
             <p
               className={cn(
                 "mt-1 break-words text-[11px]",
-                isAgent ? "text-primary-foreground/70" : "text-muted-foreground",
+                isAgent ? "text-chat-out-foreground/85" : "text-muted-foreground",
               )}
             >
               {view.footer}
@@ -287,7 +287,7 @@ function MessageContent({
             <div
               className={cn(
                 "mt-2 flex flex-col border-t",
-                isAgent ? "border-primary-foreground/20" : "border-border",
+                isAgent ? "border-chat-out-foreground/20" : "border-border",
               )}
             >
               {view.buttons.map((button, i) => {
@@ -298,7 +298,7 @@ function MessageContent({
                     className={cn(
                       "flex items-center justify-center gap-1.5 border-t py-1.5 text-sm font-medium first:border-t-0",
                       isAgent
-                        ? "border-primary-foreground/20 text-primary-foreground"
+                        ? "border-chat-out-foreground/20 text-chat-out-foreground"
                         : "border-border text-primary",
                     )}
                   >
@@ -397,10 +397,10 @@ export function MessageBubble({
     >
       <div
         className={cn(
-          "relative rounded-2xl px-3 py-2",
+          "relative max-w-full rounded-2xl px-3.5 py-2.5 shadow-[0_10px_24px_-18px_rgb(0_0_0/0.75)] ring-1",
           isAgent
-            ? "rounded-br-md bg-primary text-primary-foreground"
-            : "rounded-bl-md bg-muted text-foreground",
+            ? "chat-bubble-out rounded-br-md bg-chat-out text-chat-out-foreground ring-white/10"
+            : "chat-bubble-in rounded-bl-md bg-chat-in text-chat-in-foreground ring-white/[0.06]",
         )}
       >
         {reply && (
@@ -429,7 +429,7 @@ export function MessageBubble({
               glance. */}
           {message.ai_generated && (
             <span
-              className="inline-flex items-center gap-0.5 rounded-full bg-primary-foreground/20 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-primary-foreground"
+              className="inline-flex items-center gap-0.5 rounded-full bg-black/20 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-chat-out-foreground"
               title={t("aiBadgeTitle")}
             >
               <Sparkles className="h-2.5 w-2.5" />
@@ -443,7 +443,7 @@ export function MessageBubble({
               // timestamp must read against that (not the neutral
               // foreground) — otherwise it goes low-contrast in light
               // mode. Inbound bubbles use the muted surface.
-              isAgent ? "text-primary-foreground/70" : "text-muted-foreground",
+              isAgent ? "text-chat-out-foreground/85" : "text-muted-foreground",
             )}
           >
             {time}
@@ -453,7 +453,7 @@ export function MessageBubble({
       </div>
       {failure && (
         <p
-          className="mt-0.5 px-1 text-[10px] leading-tight text-muted-foreground"
+          className="mt-0.5 px-1 text-[10px] leading-tight text-status-critical"
           title={failure}
         >
           {t("notDelivered")}: {failure}

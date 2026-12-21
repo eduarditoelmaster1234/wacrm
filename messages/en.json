@@ -58,7 +58,9 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "searchLabel": "Search contacts",
+    "searchPlaceholder": "Search contacts…"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -350,7 +352,8 @@
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
       "unknown": "Unknown",
-      "newMessage": "New message"
+      "newMessage": "New message",
+      "title": "Conversations"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -1773,7 +1776,8 @@
         "cyan": "Cyan",
         "blue": "Blue",
         "violet": "Violet",
-        "pink": "Pink"
+        "pink": "Pink",
+        "green": "Green"
       }
     },
     "templates": {
@@ -2095,8 +2099,8 @@
       },
       "themes": {
         "violet": {
-          "name": "Violet",
-          "tagline": "The default — confident, slightly playful."
+          "name": "Neon",
+          "tagline": "The default — electric emerald energy for every shift."
         },
         "emerald": {
           "name": "Emerald",

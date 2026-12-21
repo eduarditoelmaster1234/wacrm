@@ -553,7 +553,7 @@ export function MessageComposer({
   // ---- Render --------------------------------------------------------
 
   return (
-    <div className="border-t border-border bg-card p-3">
+    <div className="border-t border-border/70 bg-card/95 p-3 sm:px-4">
       {replyTo && (
         <div className="mb-2">
           <ReplyQuote
@@ -564,14 +564,14 @@ export function MessageComposer({
         </div>
       )}
       {sessionExpired && (
-        <div className="mb-2 flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
-          <p className="text-xs text-amber-400">
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-status-warning/25 bg-status-warning/10 px-3 py-2">
+          <p className="text-xs text-status-warning">
             {t("sessionExpiredHint")}
           </p>
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-xs text-amber-400 hover:text-amber-300"
+            className="h-7 shrink-0 text-xs text-status-warning hover:bg-status-warning/15 hover:text-status-warning"
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="mr-1 h-3 w-3" />
@@ -624,22 +624,22 @@ export function MessageComposer({
         />
       ) : recording ? (
         // Recording bar — replaces the composer while the mic is live.
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted px-4 py-2.5">
-          <span className="flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500" />
+        <div className="flex items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5">
+          <span className="flex size-2.5 shrink-0 animate-pulse rounded-full bg-destructive" />
           <span className="flex-1 text-sm text-foreground">
             {t("recording", { current: formatDuration(recordSeconds), max: formatDuration(MAX_RECORDING_SECONDS) })}
           </span>
           <button
             type="button"
             onClick={cancelRecording}
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-card hover:text-foreground"
+            className="rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-card hover:text-foreground"
           >
             {t("cancel")}
           </button>
           <Button
             size="sm"
             onClick={stopRecording}
-            className="h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90"
+            className="h-9 w-9 shrink-0 rounded-full bg-primary p-0 hover:bg-primary-hover"
             title={t("stopAndAttach")}
           >
             <Square className="h-4 w-4" />
@@ -662,7 +662,7 @@ export function MessageComposer({
                     ? undefined
                     : t("attachMedia")
               }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-transparent bg-background/40 p-0 text-muted-foreground transition-colors hover:border-border/70 hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -702,7 +702,7 @@ export function MessageComposer({
                     ? undefined
                     : t("moreActions")
               }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-transparent bg-background/40 p-0 text-muted-foreground transition-colors hover:border-border/70 hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
             </DropdownMenuTrigger>
@@ -724,7 +724,7 @@ export function MessageComposer({
             canAct={!readOnly}
             gateReason={tGate("reasons.sendMessages")}
             title={readOnly ? undefined : t("sendTemplate")}
-            className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+            className="size-9 shrink-0 rounded-xl border border-transparent bg-background/40 p-0 text-muted-foreground hover:border-border/70 hover:bg-secondary hover:text-foreground"
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="h-4 w-4" />
@@ -737,7 +737,7 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={drafting}
             title={readOnly ? undefined : t("draftWithAI")}
-            className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-primary"
+            className="size-9 shrink-0 rounded-xl border border-transparent bg-background/40 p-0 text-muted-foreground hover:border-primary/35 hover:bg-primary/10 hover:text-primary"
             onClick={handleDraft}
           >
             {drafting ? (
@@ -767,7 +767,7 @@ export function MessageComposer({
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
             className={cn(
-              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
+              "order-1 min-w-0 flex-1 resize-none rounded-2xl border border-border/80 bg-background/55 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/75 outline-none transition-[border-color,box-shadow] focus:border-primary/60 focus:ring-3 focus:ring-primary/15 sm:order-2",
               (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
@@ -778,7 +778,7 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={!text.trim() || sessionExpired || sending}
             onClick={handleSend}
-            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 sm:order-3"
+            className="order-1 size-9 shrink-0 rounded-full bg-primary p-0 shadow-[0_8px_20px_-8px_var(--primary)] hover:bg-primary-hover disabled:opacity-40 sm:order-3"
           >
             <Send className="h-4 w-4" />
           </GatedButton>
@@ -862,7 +862,7 @@ function MediaDraftPreview({
 }) {
   const tGate = useTranslations("GatedButton");
   return (
-    <div className="rounded-xl border border-border bg-muted/40 p-3">
+    <div className="rounded-2xl border border-border/80 bg-card-2/50 p-3">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           {draft.kind === "image" && (
@@ -909,7 +909,7 @@ function MediaDraftPreview({
               }
             }}
             placeholder={t("addCaption")}
-            className="flex-1 rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50"
+            className="flex-1 rounded-2xl border border-border/80 bg-background/55 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/75 outline-none transition-[border-color,box-shadow] focus:border-primary/60 focus:ring-3 focus:ring-primary/15"
           />
         )}
         <GatedButton
@@ -919,7 +919,7 @@ function MediaDraftPreview({
           disabled={busy}
           onClick={onSend}
           className={cn(
-            "h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40",
+            "size-9 shrink-0 rounded-full bg-primary p-0 hover:bg-primary-hover disabled:opacity-40",
             draft.kind === "audio" && "ml-auto",
           )}
         >

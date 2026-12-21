@@ -11,7 +11,7 @@ export default getRequestConfig(async () => {
     requestedLocale ?? ''
   )
     ? (requestedLocale as (typeof SUPPORTED_LOCALES)[number])
-    : 'en';
+    : 'es';
 
   let messages;
   try {

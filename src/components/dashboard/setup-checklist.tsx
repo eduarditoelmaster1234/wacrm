@@ -39,7 +39,7 @@ export function SetupChecklist({ setup }: { setup: OverviewSetup }) {
                 <span
                   className={cn(
                     'flex size-6 shrink-0 items-center justify-center rounded-full border',
-                    s.done ? 'border-status-good bg-status-good text-white' : 'border-border',
+                    s.done ? 'border-status-good bg-status-good text-background' : 'border-border',
                   )}
                 >
                   {s.done ? <Check className="size-3.5" aria-hidden /> : null}

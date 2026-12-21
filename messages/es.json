@@ -58,7 +58,9 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "searchLabel": "Buscar contactos",
+    "searchPlaceholder": "Buscar contactos…"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -350,7 +352,8 @@
       "noConversations": "No se encontraron conversaciones",
       "noMessagesYet": "Aún no hay mensajes",
       "unknown": "Desconocido",
-      "newMessage": "Nuevo mensaje"
+      "newMessage": "Nuevo mensaje",
+      "title": "Conversaciones"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -1773,7 +1776,8 @@
         "cyan": "Cian",
         "blue": "Azul",
         "violet": "Violeta",
-        "pink": "Rosa"
+        "pink": "Rosa",
+        "green": "Verde"
       }
     },
     "templates": {
@@ -2095,8 +2099,8 @@
       },
       "themes": {
         "violet": {
-          "name": "Violeta",
-          "tagline": "El predeterminado: transmite confianza con un toque divertido."
+          "name": "Neón",
+          "tagline": "El predeterminado: energía neón vibrante para cada jornada."
         },
         "emerald": {
           "name": "Esmeralda",

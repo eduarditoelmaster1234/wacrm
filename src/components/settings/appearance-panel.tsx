@@ -66,7 +66,6 @@ export function AppearancePanel() {
               id={tObj.id}
               name={t(`themes.${tObj.id}.name`)}
               tagline={t(`themes.${tObj.id}.tagline`)}
-              swatch={tObj.swatch}
               isActive={tObj.id === theme}
               onPick={() => setTheme(tObj.id)}
             />
@@ -99,8 +98,8 @@ function ModeCard({
       className={cn(
         "flex items-center gap-3 rounded-lg border bg-card p-4 text-left transition-colors",
         isActive
-          ? "border-primary/60 ring-2 ring-primary/40"
-          : "border-border hover:border-border hover:bg-muted/40",
+          ? "border-primary/60 bg-card-2/50 ring-2 ring-primary/35"
+          : "border-border/70 hover:border-primary/30 hover:bg-card-2/40",
       )}
     >
       <span
@@ -126,14 +125,12 @@ function ThemeCard({
   id,
   name,
   tagline,
-  swatch,
   isActive,
   onPick,
 }: {
   id: ThemeId;
   name: string;
   tagline: string;
-  swatch: string;
   isActive: boolean;
   onPick: () => void;
 }) {
@@ -147,17 +144,17 @@ function ThemeCard({
       className={cn(
         "flex flex-col gap-3 rounded-lg border bg-card p-4 text-left transition-colors",
         isActive
-          ? "border-primary/60 ring-2 ring-primary/40"
-          : "border-border hover:border-border hover:bg-muted/40",
+          ? "border-primary/60 bg-card-2/50 ring-2 ring-primary/35"
+          : "border-border/70 hover:border-primary/30 hover:bg-card-2/40",
       )}
     >
       <div className="flex items-center justify-between">
         <span
           aria-hidden
-          className="h-8 w-8 shrink-0 rounded-full"
+          className="size-9 shrink-0 rounded-full shadow-[0_8px_20px_-8px_var(--primary)]"
           style={{
-            background: swatch,
-            boxShadow: "inset 0 0 0 1px oklch(1 0 0 / 0.15)",
+            background: `var(--theme-swatch-${id})`,
+            boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.18)",
           }}
         />
         {isActive && (
@@ -177,10 +174,13 @@ function ThemeCard({
         className="mt-1 flex h-2 overflow-hidden rounded-full"
         aria-hidden
       >
-        <span className="flex-1" style={{ background: swatch }} />
-        <span className="w-3 bg-muted-foreground/60" />
-        <span className="w-3 bg-muted" />
-        <span className="w-3 bg-card" />
+        <span
+          className="flex-1"
+          style={{ background: `var(--theme-swatch-${id})` }}
+        />
+        <span className="w-4 bg-brand-cyan/70" />
+        <span className="w-4 bg-brand-violet/70" />
+        <span className="w-4 bg-magenta/70" />
       </div>
       <span className="sr-only">{t("themeId", { id })}</span>
     </button>

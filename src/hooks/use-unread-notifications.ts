@@ -9,9 +9,15 @@ import {
 } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
 
+// Each hook instance (Sidebar + Header) and every StrictMode effect re-run
+// needs its own Realtime topic. Reusing one topic returns the already
+// subscribed channel from the shared browser client, and adding `.on()`
+// after `subscribe()` throws "cannot add postgres_changes callbacks ...".
+let notificationChannelSequence = 0;
+
 /**
  * Count of unread notifications for the current user. Used by the
- * sidebar to surface a badge on the Notifications nav entry.
+ * sidebar and header to surface a badge on Notifications.
  */
 export function useUnreadNotifications(): number {
   const { accountId } = useAuth();
@@ -36,8 +42,9 @@ export function useUnreadNotifications(): number {
 
     void loadCount();
 
+    const channelName = `notifications-unread-count:${accountId}:${++notificationChannelSequence}`;
     const channel = supabase
-      .channel(`notifications-unread-count:${accountId}`)
+      .channel(channelName)
       .on(
         "postgres_changes",
         {

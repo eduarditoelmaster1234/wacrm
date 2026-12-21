@@ -31,6 +31,7 @@ import {
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { avatarTone } from "@/components/ui/avatar-tone";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -155,8 +156,8 @@ function groupMessagesByDate(messages: Message[]) {
 }
 
 const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string }[] = [
-  { label: "Open", value: "open", color: "text-primary" },
-  { label: "Pending", value: "pending", color: "text-amber-400" },
+  { label: "Open", value: "open", color: "text-status-good" },
+  { label: "Pending", value: "pending", color: "text-brand-orange" },
   { label: "Closed", value: "closed", color: "text-muted-foreground" },
 ];
 
@@ -169,8 +170,7 @@ const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string 
  * Defined once at module scope so the two render paths can't drift —
  * if we ever switch the asset, both spots update together.
  */
-const DOODLE_BG_CLASSES =
-  "bg-background bg-[url('/inbox-doodle.svg')] bg-repeat";
+const DOODLE_BG_CLASSES = "chat-wallpaper";
 
 export function MessageThread({
   conversation,
@@ -975,14 +975,15 @@ export function MessageThread({
   // pattern under the user's eye.
   if (!conversation || !contact) {
     return (
-      <div className={cn("flex flex-1 flex-col items-center justify-center", DOODLE_BG_CLASSES)}>
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-          <MessageSquare className="h-8 w-8 text-muted-foreground" />
+      <div className={cn("flex flex-1 flex-col items-center justify-center px-6 text-center", DOODLE_BG_CLASSES)}>
+        <div className="relative flex size-16 items-center justify-center rounded-2xl bg-card/80 text-primary shadow-[0_18px_40px_-24px_var(--primary)] ring-1 ring-border/80">
+          <span aria-hidden className="absolute -top-1.5 -right-1.5 size-3 rounded-full bg-magenta ring-2 ring-background" />
+          <MessageSquare className="size-7" strokeWidth={1.8} />
         </div>
-        <h3 className="mt-4 text-sm font-medium text-muted-foreground">
+        <h3 className="mt-4 font-heading text-base font-semibold text-foreground">
           {t("selectConversation")}
         </h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 max-w-xs text-xs text-muted-foreground">
           {t("selectConversationHint")}
         </p>
       </div>
@@ -1012,7 +1013,7 @@ export function MessageThread({
     <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-3 sm:px-4">
+      <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-card/90 px-3 py-3 backdrop-blur-xl sm:px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
@@ -1021,16 +1022,22 @@ export function MessageThread({
               type="button"
               onClick={onBack}
               aria-label={t("backToConversations")}
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+              className="flex size-9 flex-shrink-0 items-center justify-center rounded-xl border border-border/60 bg-background/40 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+          <div
+            className="flex size-9 flex-shrink-0 items-center justify-center rounded-full text-[13px] font-bold shadow-[0_0_0_1px_rgb(255_255_255/0.08)]"
+            style={(() => {
+              const tone = avatarTone(contact.id ?? displayName);
+              return { backgroundColor: tone.bg, color: tone.fg };
+            })()}
+          >
             {displayName.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
+            <h2 className="truncate font-heading text-sm font-semibold text-foreground">{displayName}</h2>
             <p className="truncate text-xs text-muted-foreground">
               {contactHandle(contact)}
             </p>
@@ -1040,8 +1047,10 @@ export function MessageThread({
           <Badge
             variant="outline"
             className={cn(
-              "ml-1 hidden gap-1 border-border text-[10px] sm:inline-flex sm:ml-2",
-              sessionInfo.expired ? "text-red-400" : "text-primary"
+              "ml-1 hidden gap-1 rounded-full text-[10px] sm:ml-2 sm:inline-flex",
+              sessionInfo.expired
+                ? "border-destructive/35 bg-destructive/10 text-destructive"
+                : "border-primary/35 bg-primary/10 text-primary"
             )}
           >
             <Clock className="h-3 w-3" />
@@ -1090,7 +1099,7 @@ export function MessageThread({
               aria-label={t("refreshConversation")}
               title={t("refresh")}
               className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60",
+                "inline-flex size-8 items-center justify-center rounded-lg border border-border/60 bg-background/40 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60",
               )}
             >
               <RefreshCw
@@ -1128,7 +1137,7 @@ export function MessageThread({
           <DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
-                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background/40 px-2.5 text-xs font-medium transition-colors hover:bg-secondary",
                 assignedAgentId ? "text-primary" : "text-muted-foreground"
               )}
             >
@@ -1192,7 +1201,7 @@ export function MessageThread({
       </div>
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-5 sm:px-6">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -1222,7 +1231,7 @@ export function MessageThread({
               <div key={group.date}>
                 {/* Date separator */}
                 <div className="mb-4 flex items-center justify-center">
-                  <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-medium text-muted-foreground">
+                  <span className="rounded-full border border-border/70 bg-card/80 px-3 py-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur-sm">
                     {formatDateSeparator(group.date, t, locale)}
                   </span>
                 </div>
@@ -1236,7 +1245,7 @@ export function MessageThread({
                       ? {
                           authorLabel:
                             parent.sender_type === "agent" || parent.sender_type === "bot"
-                              ? t("me") 
+                              ? t("me")
                               : contact?.name || contact?.phone || t("unknown"),
                           preview: buildReplyPreview(parent, tQuote),
                         }

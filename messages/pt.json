@@ -58,7 +58,9 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "searchLabel": "Buscar contatos",
+    "searchPlaceholder": "Buscar contatos…"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -350,7 +352,8 @@
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "unknown": "Desconhecido",
-      "newMessage": "Nova mensagem"
+      "newMessage": "Nova mensagem",
+      "title": "Conversas"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -1773,7 +1776,8 @@
         "cyan": "Ciano",
         "blue": "Azul",
         "violet": "Violeta",
-        "pink": "Rosa"
+        "pink": "Rosa",
+        "green": "Verde"
       }
     },
     "templates": {
@@ -2095,7 +2099,7 @@
       },
       "themes": {
         "violet": {
-          "name": "Violeta",
+          "name": "Neon",
           "tagline": "O padrão — transmite confiança com um toque descontraído."
         },
         "emerald": {

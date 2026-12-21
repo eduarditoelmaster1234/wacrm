@@ -80,10 +80,13 @@ export function PipelineCard({
                   <p className="truncate text-foreground">{s.name}</p>
                   <p className="text-xs text-muted-foreground">{t('deals', { count: s.dealCount })}</p>
                 </div>
-                <div className="h-4 rounded bg-muted">
+                <div className="h-4 overflow-hidden rounded-full bg-secondary">
                   <div
-                    className="h-full rounded bg-primary"
-                    style={{ width: `${(s.totalValue / maxValue) * 100}%` }}
+                    className="h-full rounded-full transition-[width] duration-300"
+                    style={{
+                      width: `${Math.max(4, (s.totalValue / maxValue) * 100)}%`,
+                      backgroundColor: s.color || 'var(--primary)',
+                    }}
                   />
                 </div>
                 <span className="text-right font-medium text-foreground tabular-nums">

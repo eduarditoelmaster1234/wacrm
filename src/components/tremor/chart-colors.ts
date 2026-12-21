@@ -2,41 +2,46 @@
 // Tremor chartColors [v0.1.0] — copied from tremorlabs/tremor.
 //
 // The Tremor charts source uses these helpers to map a category
-// name to a stable Tailwind color class (`bg-violet-500`,
-// `fill-blue-500`, …). Tremor's "Raw" distribution is copy-paste
+// name to a stable Tailwind color class (`bg-brand-violet`,
+// `fill-brand-cyan`, …). Tremor's "Raw" distribution is copy-paste
 // — there is no `@tremor/raw` npm package — so the canonical
 // approach is to vendor the file unchanged and customise locally.
 //
 // Source: https://github.com/tremorlabs/tremor/blob/main/src/utils/chartColors.ts
 // License: Apache 2.0 (Tremor)
+//
+// WACRM: every palette entry now points at the semantic WACRM
+// identity tokens (neon, emerald, magenta, violet, cyan, orange,
+// gold) so charts follow the same colour language as badges and
+// chat bubbles in both modes.
 // ============================================================
 
 export type ColorUtility = "bg" | "stroke" | "fill" | "text"
 
 export const chartColors = {
   blue: {
-    bg: "bg-blue-500",
-    stroke: "stroke-blue-500",
-    fill: "fill-blue-500",
-    text: "text-blue-500",
+    bg: "bg-brand-cyan",
+    stroke: "stroke-brand-cyan",
+    fill: "fill-brand-cyan",
+    text: "text-brand-cyan",
   },
   emerald: {
-    bg: "bg-emerald-500",
-    stroke: "stroke-emerald-500",
-    fill: "fill-emerald-500",
-    text: "text-emerald-500",
+    bg: "bg-brand-emerald",
+    stroke: "stroke-brand-emerald",
+    fill: "fill-brand-emerald",
+    text: "text-brand-emerald",
   },
   violet: {
-    bg: "bg-violet-500",
-    stroke: "stroke-violet-500",
-    fill: "fill-violet-500",
-    text: "text-violet-500",
+    bg: "bg-brand-violet",
+    stroke: "stroke-brand-violet",
+    fill: "fill-brand-violet",
+    text: "text-brand-violet",
   },
   amber: {
-    bg: "bg-amber-500",
-    stroke: "stroke-amber-500",
-    fill: "fill-amber-500",
-    text: "text-amber-500",
+    bg: "bg-gold",
+    stroke: "stroke-gold",
+    fill: "fill-gold",
+    text: "text-gold",
   },
   gray: {
     bg: "bg-muted",
@@ -45,34 +50,34 @@ export const chartColors = {
     text: "text-muted-foreground",
   },
   cyan: {
-    bg: "bg-cyan-500",
-    stroke: "stroke-cyan-500",
-    fill: "fill-cyan-500",
-    text: "text-cyan-500",
+    bg: "bg-brand-cyan",
+    stroke: "stroke-brand-cyan",
+    fill: "fill-brand-cyan",
+    text: "text-brand-cyan",
   },
   pink: {
-    bg: "bg-pink-500",
-    stroke: "stroke-pink-500",
-    fill: "fill-pink-500",
-    text: "text-pink-500",
+    bg: "bg-magenta",
+    stroke: "stroke-magenta",
+    fill: "fill-magenta",
+    text: "text-magenta",
   },
   lime: {
-    bg: "bg-lime-500",
-    stroke: "stroke-lime-500",
-    fill: "fill-lime-500",
-    text: "text-lime-500",
+    bg: "bg-neon",
+    stroke: "stroke-neon",
+    fill: "fill-neon",
+    text: "text-neon",
   },
   fuchsia: {
-    bg: "bg-fuchsia-500",
-    stroke: "stroke-fuchsia-500",
-    fill: "fill-fuchsia-500",
-    text: "text-fuchsia-500",
+    bg: "bg-brand-violet",
+    stroke: "stroke-brand-violet",
+    fill: "fill-brand-violet",
+    text: "text-brand-violet",
   },
   teal: {
-    bg: "bg-teal-600",
-    stroke: "stroke-teal-600",
-    fill: "fill-teal-600",
-    text: "text-teal-600",
+    bg: "bg-neon",
+    stroke: "stroke-neon",
+    fill: "fill-neon",
+    text: "text-neon",
   },
 } as const satisfies {
   [color: string]: {

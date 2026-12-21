@@ -16,6 +16,9 @@ export default defineConfig({
       ENCRYPTION_KEY:
         "0000000000000000000000000000000000000000000000000000000000000000",
       META_APP_SECRET: "test-meta-app-secret",
+      // Tests assert English formatting / catalogue defaults regardless of
+      // the app's runtime locale (es) configured in .env for the product.
+      NEXT_PUBLIC_APP_LOCALE: "en",
     },
     clearMocks: true,
   },

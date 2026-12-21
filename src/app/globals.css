@@ -7,9 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-outfit);
+  --font-display: var(--font-outfit);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -27,6 +28,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -52,6 +54,31 @@
   --color-status-warning: var(--status-warning);
   --color-status-serious: var(--status-serious);
   --color-status-critical: var(--status-critical);
+  --color-status-disabled: var(--status-disabled);
+  /* WACRM Casino Neon identity accents. Functional roles are assigned
+   * once here so every module renders the same meaning with the same
+   * hue: neon = primary/selection/positive, emerald = outbound chat,
+   * magenta = attention/counters, violet = categories, cyan = links &
+   * filters, orange = pending/intermediate, gold = VIP/highlights. */
+  --color-neon: var(--brand-neon);
+  --color-neon-foreground: var(--brand-neon-foreground);
+  --color-brand-emerald: var(--brand-emerald);
+  --color-brand-emerald-foreground: var(--brand-emerald-foreground);
+  --color-magenta: var(--brand-magenta);
+  --color-magenta-foreground: var(--brand-magenta-foreground);
+  --color-brand-violet: var(--brand-violet);
+  --color-brand-violet-foreground: var(--brand-violet-foreground);
+  --color-brand-cyan: var(--brand-cyan);
+  --color-brand-cyan-foreground: var(--brand-cyan-foreground);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-orange-foreground: var(--brand-orange-foreground);
+  --color-gold: var(--brand-gold);
+  --color-gold-foreground: var(--brand-gold-foreground);
+  --color-chat-in: var(--chat-in);
+  --color-chat-in-foreground: var(--chat-in-foreground);
+  --color-chat-out: var(--chat-out);
+  --color-chat-out-foreground: var(--chat-out-foreground);
+  --color-header: var(--header);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -59,187 +86,432 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --animate-rise: wacrm-rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: wacrm-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ============================================================
- * THEMING — two orthogonal dimensions
+ * WACRM — CASINO NEON / DARK TEAL DESIGN SYSTEM
  *
- *   1. MODE   (light / dark)  → neutral surfaces. Selected with
- *      `document.documentElement.dataset.mode`. Defaults to dark.
- *   2. ACCENT (violet / …)    → the primary color only. Selected
- *      with `document.documentElement.dataset.theme`.
+ * Structure:
+ *   • MODE (data-mode) — surfaces + neutral text. Dark is the
+ *     signature identity; light is an accessible daylight variant.
+ *   • ACCENT (data-theme) — the primary action colour only. The two
+ *     axes compose independently.
+ *   • IDENTITY — fixed functional hues (neon, emerald, magenta,
+ *     violet, cyan, orange, gold) used by status badges, avatars,
+ *     chat bubbles, charts and highlights across every module.
  *
- * The two compose: any accent works in either mode. Neutral
- * tokens (background / card / border / muted / sidebar surfaces /
- * neutral charts / radius) live in the MODE blocks below; accent
- * tokens (--primary*, --ring, --chart-1, --sidebar-primary*,
- * --sidebar-ring) live in the ACCENT blocks. They set disjoint
- * variables, so cascade order between them doesn't matter.
- *
- * `:root` carries the dark-mode + violet defaults so a visitor
- * renders correctly before JS runs; the boot script in
- * layout.tsx replays the saved mode + accent before first paint.
- *
- * The three `--primary-*` extras (hover / soft / soft-2) feed
- * hovered primary buttons and tinted-primary surfaces (sidebar
- * active pill, validation badges).
- *
- * Token shapes come straight from the design handoff at
- * project/Color Themes.html — change one, change the other.
+ * :root carries the dark-mode + neon defaults so a visitor renders
+ * correctly before JS runs; the boot script in layout.tsx replays
+ * the saved mode + accent before first paint.
  * ============================================================ */
+
+:root {
+  /* Identity accents — shared across modes */
+  --brand-neon: #00d68f;
+  --brand-neon-foreground: #032019;
+  --brand-emerald: #0a7a43;
+  --brand-emerald-foreground: #f2fbfa;
+  --brand-magenta: #ff2e93;
+  --brand-magenta-foreground: #2a0414;
+  --brand-violet: #9d4edd;
+  --brand-violet-foreground: #ffffff;
+  --brand-cyan: #00b4d8;
+  --brand-cyan-foreground: #032128;
+  --brand-orange: #ff8800;
+  --brand-orange-foreground: #2a1500;
+  --brand-gold: #ffd166;
+  --brand-gold-foreground: #2a1f00;
+
+  /* Chat bubbles — outbound emerald, inbound raised teal */
+  --chat-in: #133f46;
+  --chat-in-foreground: #f2fbfa;
+  --chat-out: #0a7a43;
+  --chat-out-foreground: #f2fbfa;
+
+  /* Accent swatches for the appearance picker (CSS-driven so the
+   * picker always matches the tokens above, even for protected IDs). */
+  --theme-swatch-violet: #00d68f;
+  --theme-swatch-emerald: #0ea86a;
+  --theme-swatch-cobalt: #00b4d8;
+  --theme-swatch-amber: #ffd166;
+  --theme-swatch-rose: #ff2e93;
+}
 
 /* ---- MODE: neutral surfaces ---- */
 
 :root,
 html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #e05252;
+  --background: #062023;
+  --foreground: #f2fbfa;
+  --card: #0b2e33;
+  --card-2: #133f46;
+  --card-foreground: #f2fbfa;
+  --popover: #10363d;
+  --popover-foreground: #f2fbfa;
+  --secondary: #133f46;
+  --secondary-foreground: #f2fbfa;
+  --muted: #123a41;
+  --muted-foreground: #8fb8b8;
+  --accent: #174b52;
+  --accent-foreground: #f2fbfa;
+  --destructive: #ff5c7a;
+  --destructive-foreground: #2a0710;
+  --border: #174b52;
+  --input: #1c565f;
+  --header: rgb(6 32 35 / 0.88);
+  --radius: 0.75rem;
+  --sidebar: #051b1e;
+  --sidebar-foreground: #f2fbfa;
+  --sidebar-accent: #113a40;
+  --sidebar-accent-foreground: #f2fbfa;
+  --sidebar-border: #123f46;
+  --status-good: #00d68f;
+  --status-warning: #ffd166;
+  --status-serious: #ff8800;
+  --status-critical: #ff5c7a;
+  --status-disabled: #527477;
+  --chart-3: #9d4edd;
+  --chart-4: #ff2e93;
+  --chart-5: #ffd166;
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
-  --chart-2: oklch(0.6 0.1 260);
-  --chart-3: oklch(0.7 0.06 260);
-  --chart-4: oklch(0.8 0.04 260);
-  --chart-5: oklch(0.87 0.03 260);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --status-good: #0b7f0b;
-  --status-warning: #946100;
-  --status-serious: #c2532a;
-  --status-critical: #c43232;
+  --background: #f0f8f6;
+  --foreground: #082b2e;
+  --card: #ffffff;
+  --card-2: #e7f3ef;
+  --card-foreground: #082b2e;
+  --popover: #ffffff;
+  --popover-foreground: #082b2e;
+  --secondary: #dcece7;
+  --secondary-foreground: #082b2e;
+  --muted: #e3f1ed;
+  --muted-foreground: #3d6565;
+  --accent: #d8ebe6;
+  --accent-foreground: #082b2e;
+  --destructive: #c41e3a;
+  --destructive-foreground: #ffffff;
+  --border: #bfdcd7;
+  --input: #a6cbc4;
+  --header: rgb(255 255 255 / 0.88);
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #082b2e;
+  --sidebar-accent: #e1f0ec;
+  --sidebar-accent-foreground: #082b2e;
+  --sidebar-border: #c6e0da;
+  --status-good: #007a55;
+  --status-warning: #8a5a00;
+  --status-serious: #b35a00;
+  --status-critical: #c41e3a;
+  --status-disabled: #96b3b1;
+  --chart-3: #7b34bd;
+  --chart-4: #c40c6a;
+  --chart-5: #a66e00;
+  /* Darker identity accents keep small text ≥4.5:1 on white surfaces */
+  --brand-neon: #007d59;
+  --brand-neon-foreground: #ffffff;
+  --brand-emerald: #087a50;
+  --brand-emerald-foreground: #ffffff;
+  --brand-magenta: #c40c6a;
+  --brand-magenta-foreground: #ffffff;
+  --brand-violet: #6d28d9;
+  --brand-violet-foreground: #ffffff;
+  --brand-cyan: #00738f;
+  --brand-cyan-foreground: #ffffff;
+  --brand-orange: #b35a00;
+  --brand-orange-foreground: #ffffff;
+  --brand-gold: #8a5a00;
+  --brand-gold-foreground: #ffffff;
+  /* Chat fills remain legible on light surfaces */
+  --chat-in: #d8ebe6;
+  --chat-in-foreground: #082b2e;
+  --chat-out: #0a7a43;
+  --chat-out-foreground: #f2fbfa;
 }
 
-/* ---- ACCENT: primary color ---- */
+/* ---- ACCENT: primary action colour ---- */
 
 :root,
 html[data-theme="violet"] {
-  --primary: oklch(0.526 0.247 293);
-  --primary-foreground: oklch(0.985 0 0);
-  --primary-hover: oklch(0.6 0.22 293);
-  --primary-soft: oklch(0.526 0.247 293 / 0.12);
-  --primary-soft-2: oklch(0.526 0.247 293 / 0.2);
-  --ring: oklch(0.526 0.247 293);
-  --chart-1: oklch(0.526 0.247 293);
-  --sidebar-primary: oklch(0.526 0.247 293);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.526 0.247 293);
+  /* Default — Neón */
+  --primary: #00d68f;
+  --primary-foreground: #032019;
+  --primary-hover: #2be3a7;
+  --primary-soft: rgb(0 214 143 / 0.13);
+  --primary-soft-2: rgb(0 214 143 / 0.24);
+  --ring: #00d68f;
+  --chart-1: #00d68f;
+  --chart-2: #00b4d8;
+  --sidebar-primary: #00d68f;
+  --sidebar-primary-foreground: #032019;
+  --sidebar-ring: #00d68f;
 }
 
 html[data-theme="emerald"] {
-  --primary: oklch(0.62 0.16 162);
-  --primary-foreground: oklch(0.16 0.02 162);
-  --primary-hover: oklch(0.68 0.15 162);
-  --primary-soft: oklch(0.62 0.16 162 / 0.12);
-  --primary-soft-2: oklch(0.62 0.16 162 / 0.22);
-  --ring: oklch(0.62 0.16 162);
-  --chart-1: oklch(0.62 0.16 162);
-  --chart-2: oklch(0.7 0.14 195);
-  --sidebar-primary: oklch(0.62 0.16 162);
-  --sidebar-primary-foreground: oklch(0.16 0.02 162);
-  --sidebar-ring: oklch(0.62 0.16 162);
+  --primary: #0ea86a;
+  --primary-foreground: #022018;
+  --primary-hover: #27c184;
+  --primary-soft: rgb(14 168 106 / 0.14);
+  --primary-soft-2: rgb(14 168 106 / 0.26);
+  --ring: #0ea86a;
+  --chart-1: #0ea86a;
+  --chart-2: #00d68f;
+  --sidebar-primary: #0ea86a;
+  --sidebar-primary-foreground: #022018;
+  --sidebar-ring: #0ea86a;
 }
 
 html[data-theme="cobalt"] {
-  --primary: oklch(0.585 0.2 254);
-  --primary-foreground: oklch(0.985 0 0);
-  --primary-hover: oklch(0.66 0.18 254);
-  --primary-soft: oklch(0.585 0.2 254 / 0.12);
-  --primary-soft-2: oklch(0.585 0.2 254 / 0.22);
-  --ring: oklch(0.585 0.2 254);
-  --chart-1: oklch(0.585 0.2 254);
-  --chart-2: oklch(0.7 0.15 220);
-  --sidebar-primary: oklch(0.585 0.2 254);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.585 0.2 254);
+  --primary: #00b4d8;
+  --primary-foreground: #032128;
+  --primary-hover: #37c8e6;
+  --primary-soft: rgb(0 180 216 / 0.14);
+  --primary-soft-2: rgb(0 180 216 / 0.26);
+  --ring: #00b4d8;
+  --chart-1: #00b4d8;
+  --chart-2: #00d68f;
+  --sidebar-primary: #00b4d8;
+  --sidebar-primary-foreground: #032128;
+  --sidebar-ring: #00b4d8;
 }
 
 html[data-theme="amber"] {
-  --primary: oklch(0.745 0.16 65);
-  --primary-foreground: oklch(0.18 0.03 65);
-  --primary-hover: oklch(0.8 0.15 65);
-  --primary-soft: oklch(0.745 0.16 65 / 0.12);
-  --primary-soft-2: oklch(0.745 0.16 65 / 0.22);
-  --ring: oklch(0.745 0.16 65);
-  --chart-1: oklch(0.745 0.16 65);
-  --chart-2: oklch(0.7 0.15 35);
-  --sidebar-primary: oklch(0.745 0.16 65);
-  --sidebar-primary-foreground: oklch(0.18 0.03 65);
-  --sidebar-ring: oklch(0.745 0.16 65);
+  --primary: #ffd166;
+  --primary-foreground: #2a1f00;
+  --primary-hover: #ffe08a;
+  --primary-soft: rgb(255 209 102 / 0.14);
+  --primary-soft-2: rgb(255 209 102 / 0.26);
+  --ring: #ffd166;
+  --chart-1: #ffd166;
+  --chart-2: #ff8800;
+  --sidebar-primary: #ffd166;
+  --sidebar-primary-foreground: #2a1f00;
+  --sidebar-ring: #ffd166;
 }
 
 html[data-theme="rose"] {
-  --primary: oklch(0.645 0.22 16);
-  --primary-foreground: oklch(0.985 0 0);
-  --primary-hover: oklch(0.71 0.2 16);
-  --primary-soft: oklch(0.645 0.22 16 / 0.12);
-  --primary-soft-2: oklch(0.645 0.22 16 / 0.22);
-  --ring: oklch(0.645 0.22 16);
-  --chart-1: oklch(0.645 0.22 16);
-  --chart-2: oklch(0.7 0.18 340);
-  --sidebar-primary: oklch(0.645 0.22 16);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.645 0.22 16);
+  --primary: #ff2e93;
+  --primary-foreground: #2a0414;
+  --primary-hover: #ff5baa;
+  --primary-soft: rgb(255 46 147 / 0.14);
+  --primary-soft-2: rgb(255 46 147 / 0.26);
+  --ring: #ff2e93;
+  --chart-1: #ff2e93;
+  --chart-2: #9d4edd;
+  --sidebar-primary: #ff2e93;
+  --sidebar-primary-foreground: #2a0414;
+  --sidebar-ring: #ff2e93;
+}
+
+/* Light-mode accent tuning — darker primaries keep text/links at
+ * ≥4.5:1 on white/ivory while solid fills keep white/dark labels. */
+html[data-mode="light"][data-theme="violet"],
+html[data-mode="light"]:not([data-theme]) {
+  --primary: #007d59;
+  --primary-foreground: #ffffff;
+  --primary-hover: #006a4b;
+  --primary-soft: rgb(0 125 89 / 0.12);
+  --primary-soft-2: rgb(0 125 89 / 0.2);
+  --ring: #007d59;
+  --chart-1: #007d59;
+  --sidebar-primary: #007d59;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #007d59;
+}
+
+html[data-mode="light"][data-theme="emerald"] {
+  --primary: #087a50;
+  --primary-foreground: #ffffff;
+  --primary-hover: #066643;
+  --primary-soft: rgb(8 122 80 / 0.12);
+  --primary-soft-2: rgb(8 122 80 / 0.2);
+  --ring: #087a50;
+  --chart-1: #087a50;
+  --sidebar-primary: #087a50;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #087a50;
+}
+
+html[data-mode="light"][data-theme="cobalt"] {
+  --primary: #00738f;
+  --primary-foreground: #ffffff;
+  --primary-hover: #005f77;
+  --primary-soft: rgb(0 115 143 / 0.12);
+  --primary-soft-2: rgb(0 115 143 / 0.2);
+  --ring: #00738f;
+  --chart-1: #00738f;
+  --sidebar-primary: #00738f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #00738f;
+}
+
+html[data-mode="light"][data-theme="amber"] {
+  --primary: #8a5a00;
+  --primary-foreground: #ffffff;
+  --primary-hover: #704900;
+  --primary-soft: rgb(138 90 0 / 0.12);
+  --primary-soft-2: rgb(138 90 0 / 0.2);
+  --ring: #8a5a00;
+  --chart-1: #8a5a00;
+  --sidebar-primary: #8a5a00;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #8a5a00;
+}
+
+html[data-mode="light"][data-theme="rose"] {
+  --primary: #c40c6a;
+  --primary-foreground: #ffffff;
+  --primary-hover: #a6095a;
+  --primary-soft: rgb(196 12 106 / 0.12);
+  --primary-soft-2: rgb(196 12 106 / 0.2);
+  --ring: #c40c6a;
+  --chart-1: #c40c6a;
+  --sidebar-primary: #c40c6a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #c40c6a;
+}
+
+@keyframes wacrm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wacrm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html[data-mode="dark"] {
+    color-scheme: dark;
+  }
+  html[data-mode="light"] {
+    color-scheme: light;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(1100px 520px at 88% -12%, rgb(0 180 216 / 0.1), transparent 62%),
+      radial-gradient(900px 520px at 4% 112%, rgb(157 78 221 / 0.08), transparent 62%);
+    background-attachment: fixed;
+  }
+  html[data-mode="light"] body {
+    background-image:
+      radial-gradient(1000px 480px at 88% -12%, rgb(0 180 216 / 0.09), transparent 62%),
+      radial-gradient(820px 460px at 4% 112%, rgb(157 78 221 / 0.06), transparent 62%);
+  }
+  ::selection {
+    background: var(--brand-neon);
+    color: #032019;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
   }
   .recharts-cartesian-axis-tick-value {
     fill: var(--muted-foreground);
   }
-  html {
-    @apply font-sans;
+}
+
+@utility chat-wallpaper {
+  background-color: var(--background);
+  background-image: url("/inbox-doodle.svg");
+  background-repeat: repeat;
+  background-size: 300px 300px;
+}
+
+@utility surface-panel {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+}
+
+@utility glow-primary {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent),
+    0 10px 30px -12px color-mix(in srgb, var(--primary) 65%, transparent);
+}
+
+@utility chip-magenta {
+  background-color: rgb(255 46 147 / 0.16);
+  color: #ff74b8;
+  border: 1px solid rgb(255 46 147 / 0.35);
+}
+
+@utility chip-cyan {
+  background-color: rgb(0 180 216 / 0.15);
+  color: #5bd6f0;
+  border: 1px solid rgb(0 180 216 / 0.35);
+}
+
+@utility chip-violet {
+  background-color: rgb(157 78 221 / 0.18);
+  color: #c79bf2;
+  border: 1px solid rgb(157 78 221 / 0.38);
+}
+
+@utility chip-gold {
+  background-color: rgb(255 209 102 / 0.16);
+  color: #ffdd8f;
+  border: 1px solid rgb(255 209 102 / 0.36);
+}
+
+/* Chat link colours override the utility classes emitted by the protected
+ * LinkifyText helper so links stay legible on both bubble surfaces. */
+.chat-bubble-out a {
+  color: var(--chat-out-foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-bubble-in a {
+  color: var(--brand-cyan);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

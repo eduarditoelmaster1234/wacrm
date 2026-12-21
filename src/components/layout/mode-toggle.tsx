@@ -21,7 +21,7 @@ export function ModeToggle({ className }: { className?: string }) {
   const { mode, toggleMode } = useTheme();
   const goingTo = mode === "dark" ? "light" : "dark";
   const switchLabel = t("switchMode", { mode: tAppearance(`modes.${goingTo}`) });
-  
+
   return (
     <button
       type="button"
@@ -29,14 +29,14 @@ export function ModeToggle({ className }: { className?: string }) {
       aria-label={switchLabel}
       title={switchLabel}
       className={cn(
-        "flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+        "flex size-10 items-center justify-center rounded-xl border border-border/60 bg-card/50 text-muted-foreground transition-colors hover:border-primary/35 hover:bg-secondary hover:text-foreground",
         className,
       )}
     >
       {mode === "dark" ? (
-        <Moon className="h-5 w-5" />
+        <Moon className="size-[18px]" />
       ) : (
-        <Sun className="h-5 w-5" />
+        <Sun className="size-[18px]" />
       )}
     </button>
   );
