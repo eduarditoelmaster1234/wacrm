@@ -1,180 +1,36 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import {
-  AlertTriangle,
-  Gauge,
-  Info,
-  RefreshCw,
-  Zap,
-} from 'lucide-react';
+import { Gauge, Info, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { useAuth } from '@/hooks/use-auth';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/dashboard/skeleton';
 import { Switch } from '@/components/ui/switch';
-import {
-  classifyPaymentsHttpFailure,
-  networkPaymentsFailure,
-  readPaymentsApiError,
-  unexpectedPaymentsFailure,
-  type PaymentsApiFailure,
-} from '@/lib/payments-ui/api-error';
 import {
   getReceiptReaderUsage,
   isReceiptReaderReady,
 } from '@/lib/payments-ui/receipt-reader';
 import { cn } from '@/lib/utils';
+import type { CapiConfigUpdateResult } from './use-capi-config';
 import type { CapiConfig } from './types';
 
-function CompactSkeleton() {
-  return (
-    <Card size="sm">
-      <CardContent className="grid gap-4 p-4 md:grid-cols-2">
-        <div className="flex flex-col gap-2.5">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-3 w-full max-w-sm" />
-          <Skeleton className="h-14 w-full rounded-xl" />
-        </div>
-        <div className="flex flex-col gap-2.5">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-1.5 w-full rounded-full" />
-          <Skeleton className="h-3 w-40" />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function ReceiptReaderPanel() {
+export function ReceiptReaderPanel({
+  config,
+  saving,
+  onToggle,
+}: {
+  config: CapiConfig;
+  saving: boolean;
+  onToggle: (enabled: boolean) => Promise<CapiConfigUpdateResult>;
+}) {
   const t = useTranslations('Receipts.reader');
   const locale = useLocale();
-  const { accountId, canEditSettings, profileLoading } = useAuth();
-
-  const loadedAccountIdRef = useRef<string | null>(null);
-  const requestSeqRef = useRef(0);
-  const togglingRef = useRef(false);
-
-  const [config, setConfig] = useState<CapiConfig | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<PaymentsApiFailure | null>(null);
-  const [toggling, setToggling] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
-
-  const fetchConfig = useCallback(async () => {
-    const seq = ++requestSeqRef.current;
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const res = await fetch('/api/payments/capi-config', {
-        cache: 'no-store',
-      });
-      const data: unknown = await res.json().catch(() => null);
-      if (seq !== requestSeqRef.current) return;
-      if (!res.ok) {
-        setLoadError(classifyPaymentsHttpFailure(res.status, data));
-        return;
-      }
-      if (!data || typeof data !== 'object') {
-        setLoadError(unexpectedPaymentsFailure());
-        return;
-      }
-      setConfig(data as CapiConfig);
-      setToggleError(null);
-    } catch {
-      if (seq !== requestSeqRef.current) return;
-      setLoadError(networkPaymentsFailure());
-    } finally {
-      if (seq === requestSeqRef.current) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (profileLoading || !canEditSettings || !accountId) return;
-    if (loadedAccountIdRef.current === accountId) return;
-    loadedAccountIdRef.current = accountId;
-    void fetchConfig();
-  }, [accountId, canEditSettings, fetchConfig, profileLoading]);
-
-  const handleToggle = useCallback(
-    async (nextEnabled: boolean) => {
-      if (!config || togglingRef.current) return;
-      togglingRef.current = true;
-      setToggling(true);
-      setToggleError(null);
-      try {
-        const res = await fetch('/api/payments/capi-config', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ enabled: nextEnabled }),
-        });
-        const data: unknown = await res.json().catch(() => null);
-        if (!res.ok) {
-          const message =
-            readPaymentsApiError(data).error ?? t('toggleError');
-          setToggleError(message);
-          toast.error(message);
-          return;
-        }
-        if (!data || typeof data !== 'object') {
-          const message = t('toggleError');
-          setToggleError(message);
-          toast.error(message);
-          return;
-        }
-        setConfig(data as CapiConfig);
-        toast.success(nextEnabled ? t('enabledToast') : t('pausedToast'));
-      } catch {
-        const message = t('networkError');
-        setToggleError(message);
-        toast.error(message);
-      } finally {
-        togglingRef.current = false;
-        setToggling(false);
-      }
-    },
-    [config, t]
-  );
-
-  if (profileLoading) return null;
-  if (!canEditSettings || !accountId) return null;
-
-  if (loading && !config) return <CompactSkeleton />;
-
-  if (loadError || !config) {
-    return (
-      <Alert
-        variant="destructive"
-        className="border-destructive/30 bg-destructive/5"
-      >
-        <AlertTriangle aria-hidden className="size-4" />
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-          <span>{t('loadFailed')}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void fetchConfig()}
-          >
-            <RefreshCw aria-hidden className="size-3.5" />
-            {t('retry')}
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
-  }
 
   const ready = isReceiptReaderReady(config);
   const active = config.enabled && ready;
@@ -189,6 +45,18 @@ export function ReceiptReaderPanel() {
       : usage.state === 'near_limit'
         ? 'bg-status-warning'
         : 'bg-primary';
+
+  const handleToggle = async (nextEnabled: boolean) => {
+    setToggleError(null);
+    const result = await onToggle(nextEnabled);
+    if (result.ok) {
+      toast.success(nextEnabled ? t('enabledToast') : t('pausedToast'));
+      return;
+    }
+    const message = result.error ?? t('toggleError');
+    setToggleError(message);
+    toast.error(message);
+  };
 
   return (
     <Card size="sm">
@@ -235,7 +103,7 @@ export function ReceiptReaderPanel() {
               id="receipt-auto-processing"
               checked={active}
               onCheckedChange={(checked) => void handleToggle(checked)}
-              disabled={toggling || !ready}
+              disabled={saving || !ready}
               aria-label={t('toggleLabel')}
               className="shrink-0"
             />
@@ -293,9 +161,7 @@ export function ReceiptReaderPanel() {
             <p className="text-foreground text-xs font-medium tabular-nums">
               {usageText}
             </p>
-            <p className="text-muted-foreground text-xs">
-              {t('usageReset')}
-            </p>
+            <p className="text-muted-foreground text-xs">{t('usageReset')}</p>
           </div>
 
           {usage.state === 'limit_reached' ? (

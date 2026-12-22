@@ -19,19 +19,15 @@ import {
   KeyRound,
   Loader2,
   LockKeyhole,
-  Plus,
   RefreshCw,
   RotateCcw,
   Save,
   Trash2,
-  X,
 } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/hooks/use-auth';
-import { CURRENCIES } from '@/lib/currency';
 import { cn } from '@/lib/utils';
-import type { ApprovalMode } from '@/lib/payments/types';
 import {
   getMetaConnectionState,
   isValidMetaPixelId,
@@ -50,8 +46,6 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup } from '@/components/ui/radio-group';
-import { RadioOptionCard } from '@/components/ui/radio-option-card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/dashboard/skeleton';
 import type {
@@ -59,28 +53,17 @@ import type {
   CapiConfigUpdatePayload,
   CapiTestResponse,
 } from '@/components/payments/types';
-import { AnthropicApiKeyCard } from '@/components/payments/anthropic-api-key-card';
 
 import { SettingsPanelHead } from './settings-panel-head';
 import { SettingsChip, StatusDot } from './settings-chip';
 
-const APPROVAL_MODES: readonly ApprovalMode[] = ['manual', 'auto'] as const;
-
 interface Draft {
   datasetId: string;
   testEventCode: string;
-  defaultCurrency: string;
-  approvalMode: ApprovalMode;
-  allowedAliases: string[];
-  maxAge: string;
-  minConfidence: string;
 }
 
 interface FieldErrors {
   dataset?: string;
-  maxAge?: string;
-  minConfidence?: string;
-  currency?: string;
 }
 
 type TestResult =
@@ -95,17 +78,6 @@ function draftFromConfig(config: CapiConfig): Draft {
   return {
     datasetId: config.dataset_id ?? '',
     testEventCode: config.test_event_code ?? '',
-    defaultCurrency: (config.default_currency || 'ARS').toUpperCase(),
-    approvalMode: config.approval_mode,
-    allowedAliases: Array.from(
-      new Set(
-        (config.allowed_aliases ?? [])
-          .map((alias) => alias.trim())
-          .filter(Boolean)
-      )
-    ),
-    maxAge: String(config.max_receipt_age_hours),
-    minConfidence: String(config.min_confidence_score),
   };
 }
 
@@ -115,40 +87,6 @@ function readApiError(data: unknown): string | null {
   if (typeof error !== 'string') return null;
   const trimmed = error.trim();
   return trimmed ? trimmed : null;
-}
-
-function currencyName(code: string, locale: string): string {
-  try {
-    const display = new Intl.DisplayNames(locale, { type: 'currency' });
-    const name = display.of(code);
-    if (name && name !== code) return name;
-  } catch {
-    // Fall back to the code when Intl.DisplayNames is unavailable.
-  }
-  return code;
-}
-
-function buildCurrencyOptions(
-  current: string,
-  locale: string
-): { code: string; label: string }[] {
-  const options = new Map<string, string>();
-  for (const currency of CURRENCIES) {
-    options.set(currency.code, `${currency.code} — ${currency.label}`);
-  }
-  const withCurrent = [current, 'ARS'].filter(Boolean);
-  for (const code of withCurrent) {
-    const normalized = code.toUpperCase();
-    if (!options.has(normalized)) {
-      options.set(
-        normalized,
-        `${normalized} — ${currencyName(normalized, locale)}`
-      );
-    }
-  }
-  return Array.from(options.entries())
-    .map(([code, label]) => ({ code, label }))
-    .sort((a, b) => a.code.localeCompare(b.code));
 }
 
 function SettingsSkeleton() {
@@ -213,7 +151,6 @@ function SetupStep({
 
 export function PaymentsSettings() {
   const t = useTranslations('Settings.payments');
-  const locale = useLocale();
   const { accountId, canEditSettings, profileLoading } = useAuth();
 
   const loadedAccountIdRef = useRef<string | null>(null);
@@ -228,11 +165,7 @@ export function PaymentsSettings() {
   const [accessToken, setAccessToken] = useState('');
   const [showToken, setShowToken] = useState(false);
   const [clearAccessToken, setClearAccessToken] = useState(false);
-  const [aiApiKey, setAiApiKey] = useState('');
-  const [clearAiApiKey, setClearAiApiKey] = useState(false);
 
-  const [aliasInput, setAliasInput] = useState('');
-  const [aliasError, setAliasError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -247,10 +180,6 @@ export function PaymentsSettings() {
     setAccessToken('');
     setShowToken(false);
     setClearAccessToken(false);
-    setAiApiKey('');
-    setClearAiApiKey(false);
-    setAliasInput('');
-    setAliasError(null);
     setFieldErrors({});
     setSaveError(null);
     setTestResult(null);
@@ -306,18 +235,8 @@ export function PaymentsSettings() {
     baseline &&
     (draft.datasetId !== baseline.datasetId ||
       draft.testEventCode !== baseline.testEventCode ||
-      draft.defaultCurrency !== baseline.defaultCurrency ||
-      draft.approvalMode !== baseline.approvalMode ||
-      draft.allowedAliases.length !== baseline.allowedAliases.length ||
-      draft.allowedAliases.some(
-        (alias, index) => alias !== baseline.allowedAliases[index]
-      ) ||
-      draft.maxAge !== baseline.maxAge ||
-      draft.minConfidence !== baseline.minConfidence ||
       accessToken.trim() !== '' ||
-      clearAccessToken ||
-      aiApiKey.trim() !== '' ||
-      clearAiApiKey)
+      clearAccessToken)
   );
 
   useEffect(() => {
@@ -343,54 +262,12 @@ export function PaymentsSettings() {
     });
   }, []);
 
-  const currencyOptions = useMemo(
-    () =>
-      buildCurrencyOptions(
-        draft?.defaultCurrency ?? config?.default_currency ?? 'ARS',
-        locale
-      ),
-    [config?.default_currency, draft?.defaultCurrency, locale]
-  );
-
-  const handleAddAlias = () => {
-    if (!draft || saving) return;
-    const value = aliasInput.trim();
-    if (!value) return;
-    if (
-      draft.allowedAliases.some(
-        (alias) => alias.toLowerCase() === value.toLowerCase()
-      )
-    ) {
-      setAliasError(t('card4.aliases.duplicate'));
-      return;
-    }
-    if (draft.allowedAliases.length >= 200) {
-      setAliasError(t('card4.aliases.maxReached'));
-      return;
-    }
-    patchDraft({ allowedAliases: [...draft.allowedAliases, value] });
-    setAliasInput('');
-    setAliasError(null);
-  };
-
-  const handleRemoveAlias = (value: string) => {
-    if (!draft || saving) return;
-    patchDraft({
-      allowedAliases: draft.allowedAliases.filter((alias) => alias !== value),
-    });
-    setAliasError(null);
-  };
-
   const handleDiscard = () => {
     if (!config || saving) return;
     setDraft(draftFromConfig(config));
     setAccessToken('');
     setShowToken(false);
     setClearAccessToken(false);
-    setAiApiKey('');
-    setClearAiApiKey(false);
-    setAliasInput('');
-    setAliasError(null);
     setFieldErrors({});
     setSaveError(null);
     setJustSaved(false);
@@ -419,26 +296,6 @@ export function PaymentsSettings() {
     setJustSaved(false);
   };
 
-  const handleAiApiKeyChange = (value: string) => {
-    setAiApiKey(value);
-    if (value.trim() !== '') setClearAiApiKey(false);
-    setSaveError(null);
-    setJustSaved(false);
-  };
-
-  const handleClearAiApiKey = () => {
-    setClearAiApiKey(true);
-    setAiApiKey('');
-    setSaveError(null);
-    setJustSaved(false);
-  };
-
-  const handleUndoClearAiApiKey = () => {
-    setClearAiApiKey(false);
-    setSaveError(null);
-    setJustSaved(false);
-  };
-
   const handleSave = async () => {
     if (!config || !draft || savingRef.current) return;
 
@@ -447,27 +304,6 @@ export function PaymentsSettings() {
     if (dataset && !isValidMetaPixelId(dataset)) {
       errors.dataset = t('card3.datasetInvalid');
     }
-    const age = Number(draft.maxAge);
-    if (
-      !draft.maxAge.trim() ||
-      !Number.isInteger(age) ||
-      age < 1 ||
-      age > 720
-    ) {
-      errors.maxAge = t('card4.fields.maxAgeInvalid');
-    }
-    const confidence = Number(draft.minConfidence);
-    if (
-      !draft.minConfidence.trim() ||
-      !Number.isFinite(confidence) ||
-      confidence < 0 ||
-      confidence > 1
-    ) {
-      errors.minConfidence = t('card4.fields.minConfidenceInvalid');
-    }
-    if (!/^[A-Z]{3}$/.test(draft.defaultCurrency.trim().toUpperCase())) {
-      errors.currency = t('card4.fields.currencyInvalid');
-    }
     if (Object.values(errors).some(Boolean)) {
       setFieldErrors(errors);
       toast.error(t('saveBar.validationFailed'));
@@ -475,26 +311,15 @@ export function PaymentsSettings() {
     }
     setFieldErrors({});
 
+    // Only Meta connection fields belong to this screen. Approval rules
+    // are saved independently from Comprobantes and are never overwritten.
     const payload: CapiConfigUpdatePayload = {
       dataset_id: dataset || null,
       test_event_code: draft.testEventCode.trim() || null,
-      default_currency: draft.defaultCurrency.trim().toUpperCase(),
-      approval_mode: draft.approvalMode,
-      allowed_aliases: Array.from(
-        new Set(
-          draft.allowedAliases.map((alias) => alias.trim()).filter(Boolean)
-        )
-      ),
-      max_receipt_age_hours: age,
-      min_confidence_score: confidence,
     };
     const token = accessToken.trim();
     if (token) payload.access_token = token;
     else if (clearAccessToken) payload.clear_access_token = true;
-
-    const aiKey = aiApiKey.trim();
-    if (aiKey) payload.ai_api_key = aiKey;
-    else if (clearAiApiKey) payload.clear_ai_api_key = true;
 
     // Removing the Pixel ID or access token pauses an active reader
     // instead of failing the save with an "enable requires credentials"
@@ -1042,176 +867,6 @@ export function PaymentsSettings() {
             </SetupStep>
           </CardContent>
         </Card>
-
-        {/* Approval and anti-fraud rules */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('card4.title')}</CardTitle>
-            <CardDescription>{t('card4.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <p className="border-border/70 bg-card-2/30 text-muted-foreground flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed">
-              <Info aria-hidden className="text-brand-cyan mt-0.5 size-3.5 shrink-0" />
-              <span>{t('card4.safetyNote')}</span>
-            </p>
-
-            <RadioGroup
-              value={draft.approvalMode}
-              onValueChange={(value) =>
-                patchDraft({ approvalMode: value as ApprovalMode })
-              }
-              disabled={saving}
-              aria-label={t('card4.modeGroupLabel')}
-              name="approval_mode"
-              className="gap-2 sm:grid-cols-2"
-            >
-              {APPROVAL_MODES.map((mode) => (
-                <RadioOptionCard
-                  key={mode}
-                  value={mode}
-                  selected={draft.approvalMode === mode}
-                  title={t(`card4.modes.${mode}.name`)}
-                  description={t(`card4.modes.${mode}.description`)}
-                  disabled={saving}
-                />
-              ))}
-            </RadioGroup>
-
-            <div className="max-w-xs">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="capi-default-currency">
-                  {t('card4.fields.currency')}
-                </Label>
-                <select
-                  id="capi-default-currency"
-                  name="default_currency"
-                  value={draft.defaultCurrency}
-                  onChange={(e) => {
-                    patchDraft({ defaultCurrency: e.target.value });
-                    clearFieldError('currency');
-                  }}
-                  disabled={saving}
-                  aria-invalid={Boolean(fieldErrors.currency)}
-                  aria-describedby="capi-currency-hint"
-                  className="border-input bg-card/50 text-foreground hover:border-primary/40 focus-visible:border-primary focus-visible:ring-primary/20 h-9 w-full rounded-lg border px-2.5 text-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {currencyOptions.map((option) => (
-                    <option key={option.code} value={option.code}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p
-                  id="capi-currency-hint"
-                  className={cn(
-                    'text-xs leading-relaxed',
-                    fieldErrors.currency
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  {fieldErrors.currency ?? t('card4.fields.currencyHint')}
-                </p>
-              </div>
-            </div>
-
-            <div className="border-border/70 bg-background/25 flex flex-col gap-2 rounded-xl border p-3.5">
-              <div>
-                <Label htmlFor="capi-alias-input">
-                  {t('card4.aliases.label')}
-                </Label>
-                <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                  {t('card4.aliases.description')}
-                </p>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input
-                  id="capi-alias-input"
-                  name="alias"
-                  value={aliasInput}
-                  onChange={(e) => {
-                    setAliasInput(e.target.value);
-                    if (aliasError) setAliasError(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddAlias();
-                    }
-                  }}
-                  placeholder={t('card4.aliases.placeholder')}
-                  maxLength={200}
-                  autoComplete="off"
-                  spellCheck={false}
-                  disabled={saving || draft.allowedAliases.length >= 200}
-                  aria-invalid={Boolean(aliasError)}
-                  aria-describedby={aliasError ? 'capi-alias-error' : undefined}
-                  className="sm:flex-1"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleAddAlias}
-                  disabled={
-                    saving ||
-                    !aliasInput.trim() ||
-                    draft.allowedAliases.length >= 200
-                  }
-                >
-                  <Plus aria-hidden className="size-4" />
-                  {t('card4.aliases.add')}
-                </Button>
-              </div>
-              {aliasError ? (
-                <p
-                  id="capi-alias-error"
-                  role="alert"
-                  className="text-destructive text-xs"
-                >
-                  {aliasError}
-                </p>
-              ) : null}
-              {draft.allowedAliases.length === 0 ? (
-                <p className="text-muted-foreground text-xs">
-                  {t('card4.aliases.empty')}
-                </p>
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {draft.allowedAliases.map((alias) => (
-                    <li
-                      key={alias}
-                      className="border-border bg-card-2/60 text-foreground inline-flex max-w-full items-center gap-1 rounded-full border py-1 pr-1 pl-2.5 text-xs"
-                    >
-                      <span className="break-all">{alias}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveAlias(alias)}
-                        disabled={saving}
-                        aria-label={t('card4.aliases.remove', {
-                          value: alias,
-                        })}
-                        className="text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-primary/30 flex size-5 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
-                      >
-                        <X aria-hidden className="size-3" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Anthropic API key for receipt analysis */}
-        <AnthropicApiKeyCard
-          hasStoredKey={config.hasAiApiKey}
-          apiKeyInput={aiApiKey}
-          clearPending={clearAiApiKey}
-          disabled={saving}
-          onApiKeyChange={handleAiApiKeyChange}
-          onConfirmClear={handleClearAiApiKey}
-          onUndoClear={handleUndoClearAiApiKey}
-        />
 
         {/* Sticky save bar */}
         <div className="border-border/60 bg-background/95 sticky bottom-0 z-10 mt-1 border-t pt-3 pb-1 backdrop-blur">

@@ -1,6 +1,5 @@
 import type {
   ApprovalMode,
-  ConfigAiProvider,
   PaymentReceiptRow,
   ReceiptStatus,
 } from '@/lib/payments/types';
@@ -83,14 +82,11 @@ export interface CapiConfig {
   allowed_aliases: string[];
   max_receipt_age_hours: number;
   min_confidence_score: number;
-  ai_provider: ConfigAiProvider | null;
-  ai_model: string | null;
   plan_tier: string;
   monthly_receipt_limit: number;
   receipts_used_this_month: number;
   quota_reset_at: string | null;
   hasAccessToken: boolean;
-  hasAiApiKey: boolean;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -106,9 +102,6 @@ export interface CapiConfigUpdatePayload {
   allowed_aliases?: string[];
   max_receipt_age_hours?: number;
   min_confidence_score?: number;
-  ai_provider?: ConfigAiProvider;
-  ai_api_key?: string;
-  clear_ai_api_key?: boolean;
 }
 
 export interface CapiTestResponse {

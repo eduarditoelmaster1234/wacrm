@@ -2237,7 +2237,7 @@
     },
     "payments": {
       "pageTitle": "Meta Pixel & CAPI",
-      "pageDescription": "Connect your Meta Pixel and Conversions API and set up your Anthropic API key to analyze receipts automatically. Approval rules decide which receipts convert.",
+      "pageDescription": "Connect your Meta Pixel and enable Conversions API to send approved purchases. Approval and security rules are configured in Receipts.",
       "restrictedTitle": "Restricted access",
       "restrictedDescription": "Only account administrators and owners can view and change the Meta CAPI and receipt settings.",
       "loadFailed": "Could not load the configuration.",
@@ -2246,8 +2246,6 @@
       "card3": {
         "title": "Meta connection",
         "description": "Follow the three steps to connect your Pixel and Conversions API. Only approved purchases are sent to Meta.",
-        "connectionTitle": "Connection status and credentials",
-        "connectionDescription": "Configure manual access to Meta Conversions API. The connection test uses the saved credentials.",
         "statusDisconnected": "Not configured",
         "statusPaused": "Paused",
         "statusActive": "Active",
@@ -2278,7 +2276,6 @@
         "testNetworkError": "Could not reach the server to test the connection.",
         "testNeedsSavedCredentials": "Save the Pixel ID and access token before testing.",
         "testSavedHint": "Save your changes to test the new configuration. The test uses the saved setup.",
-        "enableRequiresCredentials": "To enable the integration, configure a Dataset ID and access token.",
         "steps": {
           "pixelTitle": "Connect Meta Pixel",
           "pixelDescription": "Enter your Meta Pixel ID. It is the numeric identifier of the dataset that receives conversions.",
@@ -2289,7 +2286,6 @@
         },
         "tokenShow": "Show token",
         "tokenHide": "Hide token",
-        "statusConfigured": "Configured",
         "stepConfigured": "Ready",
         "stepMissing": "Missing",
         "stepVerified": "Verified",
@@ -2307,44 +2303,6 @@
           "generic": "Check the Pixel ID and access token, then try again."
         }
       },
-      "card4": {
-        "title": "Approval & security",
-        "description": "Define how receipts are validated before a conversion is recorded.",
-        "modeGroupLabel": "Approval mode",
-        "modes": {
-          "manual": {
-            "name": "Manual approval",
-            "description": "An agent reviews every receipt before approving it and sending it to Meta."
-          },
-          "auto": {
-            "name": "Automatic approval",
-            "description": "Receipts that pass validation rules can be approved automatically."
-          }
-        },
-        "fields": {
-          "currency": "Default currency",
-          "currencyHint": "Used for corrected amounts and Meta events when the receipt does not specify one.",
-          "currencyInvalid": "Select a valid 3-letter currency code.",
-          "maxAge": "Maximum receipt age",
-          "maxAgeSuffix": "hours",
-          "maxAgeHint": "Between 1 and 720 hours.",
-          "maxAgeInvalid": "Enter a whole number between 1 and 720.",
-          "minConfidence": "Minimum AI confidence",
-          "minConfidenceHint": "Between 0 and 1, e.g. 0.75.",
-          "minConfidenceInvalid": "Enter a value between 0 and 1."
-        },
-        "aliases": {
-          "label": "Allowed aliases, CBU or CVU",
-          "description": "Receipts whose receiving alias does not match this list will be sent for review.",
-          "placeholder": "Alias, CBU or CVU",
-          "add": "Add alias",
-          "empty": "No aliases added yet.",
-          "remove": "Remove {value}",
-          "duplicate": "This alias is already in the list.",
-          "maxReached": "You have reached the maximum of 200 aliases."
-        },
-        "safetyNote": "Only approved receipts create a conversion. Pending, suspicious, duplicate and rejected receipts are never sent to Meta."
-      },
       "saveBar": {
         "unsaved": "Unsaved changes",
         "saved": "All changes saved",
@@ -2356,24 +2314,6 @@
         "saveFailed": "Could not save the configuration.",
         "saveNetworkError": "Could not reach the server. Check your connection and try again.",
         "validationFailed": "Review the marked fields before saving."
-      },
-      "ai": {
-        "title": "Artificial intelligence for receipts",
-        "description": "WACRM uses Claude Haiku 5.5 to automatically analyze receipt images and files.",
-        "inputLabel": "Anthropic API Key",
-        "placeholder": "Enter your Anthropic API Key",
-        "replacePlaceholder": "Enter a new API Key to replace the current one",
-        "configured": "API key configured",
-        "notConfigured": "API key not configured",
-        "showKey": "Show API key",
-        "hideKey": "Hide API key",
-        "hint": "Used exclusively to analyze receipts.",
-        "storedHint": "The key is stored. Leave this field empty to keep it or enter a new one to replace it.",
-        "willReplace": "The API key will be replaced when you save.",
-        "willClear": "The API key will be deleted when you save and automatic processing will pause.",
-        "undoRemove": "Undo",
-        "remove": "Delete API key",
-        "encryptionNote": "The key is stored encrypted, is never shown again, and WACRM never exposes it in any response."
       }
     }
   },
@@ -3104,8 +3044,8 @@
         "detectDesc": "Images and PDFs received in WhatsApp are detected and queued for analysis.",
         "duplicate": "Duplicate check",
         "duplicateDesc": "The file hash and operation ID are compared against existing receipts.",
-        "ai": "AI reading",
-        "aiDesc": "Claude Haiku 5.5 extracts the amount, currency, sender, receiver, date and operation ID.",
+        "ai": "Receipt reading",
+        "aiDesc": "The analysis service extracts the amount, currency, sender, receiver, date and operation ID.",
         "fraud": "Anti-fraud validation",
         "fraudDesc": "Aliases, age, confidence and visual tampering signals are checked against your rules.",
         "review": "Review or approval",
@@ -3219,21 +3159,21 @@
         "contradictory_information": "Contradictory information"
       },
       "errors": {
-        "provider_not_configured": "The AI provider is not configured.",
-        "invalid_key": "The AI API key is invalid.",
-        "rate_limited": "The provider rate limit was reached.",
-        "timeout": "The AI provider timed out.",
-        "network_error": "Could not reach the AI provider.",
-        "provider_unavailable": "The AI provider is unavailable.",
+        "provider_not_configured": "The receipt analysis service is not configured.",
+        "invalid_key": "The receipt analysis service credential is invalid.",
+        "rate_limited": "The receipt analysis service rate limit was reached.",
+        "timeout": "The receipt analysis service timed out.",
+        "network_error": "Could not connect to the receipt analysis service.",
+        "provider_unavailable": "The receipt analysis service is unavailable.",
         "malformed_response": "The AI response could not be read.",
-        "provider_refused": "The AI provider refused the request.",
+        "provider_refused": "The receipt analysis service refused the request.",
         "unsupported_file_type": "Unsupported file type.",
         "file_too_large": "The file is too large.",
         "mime_mismatch": "The file content does not match its type.",
         "quota_exceeded": "The monthly receipt quota was exceeded.",
         "quota_not_configured": "The account has no receipt quota configured.",
         "feature_disabled": "The receipt reader is disabled for this account.",
-        "provider_error": "The AI provider returned an error.",
+        "provider_error": "The receipt analysis service returned an error.",
         "media_download_failed": "The receipt file could not be downloaded."
       }
     },
@@ -3252,10 +3192,7 @@
       "enabledToast": "Automatic processing enabled.",
       "pausedToast": "Automatic processing paused.",
       "toggleError": "Could not update automatic processing.",
-      "networkError": "Could not connect to the server. Check your connection and try again.",
-      "loadFailed": "Could not load the automatic processing status.",
-      "retry": "Retry",
-      "missingConfig": "To enable automatic processing, complete your Anthropic API Key and Meta credentials.",
+      "missingConfig": "To enable automatic processing, configure Meta Pixel & CAPI first.",
       "configureLink": "Go to Meta Pixel & CAPI",
       "usageTitle": "Monthly usage",
       "usageCount": "{used} / {limit} receipts",
@@ -3263,6 +3200,45 @@
       "progressLabel": "Monthly receipt usage",
       "nearLimit": "You are approaching the monthly receipt limit.",
       "limitReached": "You reached the monthly limit. Processing will resume when the quota renews."
+    },
+    "approval": {
+      "title": "Approval & security",
+      "description": "Define how receipts are validated before a conversion is recorded.",
+      "modeGroupLabel": "Approval mode",
+      "modes": {
+        "manual": {
+          "name": "Manual approval",
+          "description": "An agent reviews every receipt before approving it and sending it to Meta."
+        },
+        "auto": {
+          "name": "Automatic approval",
+          "description": "Receipts that pass validation rules can be approved automatically."
+        }
+      },
+      "fields": {
+        "currency": "Default currency",
+        "currencyHint": "Used for corrected amounts and Meta events when the receipt does not specify one.",
+        "currencyInvalid": "Select a valid 3-letter currency code."
+      },
+      "aliases": {
+        "label": "Allowed aliases, CBU or CVU",
+        "description": "Receipts whose receiver alias does not match this list will be sent for review.",
+        "placeholder": "Alias, CBU or CVU",
+        "add": "Add alias",
+        "empty": "No aliases added yet.",
+        "remove": "Remove {value}",
+        "duplicate": "This alias is already in the list.",
+        "maxReached": "You have reached the maximum of 200 aliases."
+      },
+      "safetyNote": "Only approved receipts create a conversion. Pending, suspicious, duplicate and rejected receipts are never sent to Meta.",
+      "unsaved": "Unsaved changes",
+      "saved": "No pending changes",
+      "discard": "Discard",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saveSuccess": "Approval and security saved.",
+      "saveFailed": "Could not save Approval and security.",
+      "validationFailed": "Check the marked fields before saving."
     }
   },
   "PaymentsErrors": {

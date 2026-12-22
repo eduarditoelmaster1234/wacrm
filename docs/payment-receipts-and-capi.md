@@ -3,23 +3,23 @@
 ## Where to configure it
 
 - **Meta Pixel y CAPI** (`/meta-capi`): Meta Pixel/dataset ID, Conversions API
-  access token, real connection test, approval and anti-fraud rules
-  (approval mode, default currency, allowed aliases/CBU/CVU), and the
-  **Anthropic API Key** used by the receipt reader. Credentials stay
-  server-side and are never returned to the browser. Legacy links to
-  `/settings?tab=receipts` and `/agents` redirect here.
-- **Comprobantes** (`/receipts`): compact panel above the receipt list with the
-  real automatic-processing switch (`meta_capi_configs.enabled`) and the
-  monthly usage counter. The switch is admin-only and disabled until Meta
-  credentials and an Anthropic API Key are configured.
+  access token and real connection test. Credentials stay server-side and are
+  never returned to the browser. Legacy links to `/settings?tab=receipts` and
+  `/agents` redirect here.
+- **Comprobantes** (`/receipts`): header, status filters, receipt list, then
+  the automatic-processing + monthly usage panel, followed by the
+  **Aprobación y seguridad** block (approval mode, default currency, allowed
+  aliases/CBU/CVU), and finally the "Cómo funciona" accordion. The switch is
+  admin-only and only requires Meta credentials; Anthropic is managed by the
+  server via `ANTHROPIC_API_KEY`.
 
 ## Flow
 
 1. Inbound WhatsApp `image` / PDF `document` messages are persisted by the
    existing webhook (`after()`), then `receipt-intake.ts` creates a
    deduplicated row in `payment_receipt_jobs` if
-   `meta_capi_configs.enabled = true` and the account has a valid Anthropic
-   API Key.
+   `meta_capi_configs.enabled = true`. Legacy per-account AI fields are
+   ignored.
 2. `processReceiptJob()` leases the job atomically
    (`claim_payment_receipt_job`), downloads the file from private storage
    (`chat-media`, account-scoped path) or Meta's official media API, validates
@@ -81,29 +81,22 @@ authenticity.
 
 ## AI provider and keys
 
-- Anthropic is the only supported receipt-reader AI provider. Each account
-  stores its own Anthropic API Key encrypted with the existing
-  `encryption.ts` helper (AES-256-GCM). There is no platform-owned fallback
-  key and server env keys are never used. Keys are never returned by the API
-  or rendered in plaintext.
-- The model is fixed in backend code (`src/lib/payments/receipt-ai-models.ts`):
-  Claude Haiku 5.5 (`claude-haiku-5-5`). Clients cannot send `ai_model`; the
-  config API is strict and rejects it. Stored/custom `ai_model` values are
-  legacy and ignored.
-- Legacy rows persisted with `platform_default`, `gemini` or `openai` are
-  treated as unconfigured. Their encrypted column is never reused as an
-  Anthropic credential; the API reports `ai_provider: null` and
-  `hasAiApiKey: false` until the user enters a new Anthropic API Key.
-  Migration `073_receipt_ai_anthropic_only.sql` also pauses such active rows,
-  normalizes their provider/model identifiers to NULL (without deleting the
-  encrypted column) and tightens the DB CHECK constraint to `NULL` or
-  `anthropic`.
-- Monthly limit: **5,000 receipts per month** for every account (`DEFAULT_MONTHLY_RECEIPT_LIMIT`
-  and migrations 072/073). The quota is reserved atomically via
-  `reserve_receipt_quota()` (`FOR UPDATE`) immediately before a provider call
-  for all accounts, including BYOK. Preflight errors (invalid file, missing
-  key/config, quota exhausted) do not consume quota. Once a provider call is
-  attempted (including timeout or a response that later fails schema
+- Anthropic is the only supported receipt-reader AI provider, with the model
+  fixed in backend code (`src/lib/payments/receipt-ai-models.ts`): Claude
+  Haiku 5.5 (`claude-haiku-5-5`).
+- The API key is read exclusively from the server environment variable
+  `ANTHROPIC_API_KEY`. It is never accepted from, stored for, or returned to
+  the frontend. There is no visible AI configuration in the CRM.
+- Legacy per-account columns (`ai_provider`, `ai_model`,
+  `ai_api_key_encrypted`) may still exist on old rows for backwards
+  compatibility, but they are ignored by the reader and config API and never
+  interfere with the global Anthropic key. No migration is required for them.
+- Monthly limit: **5,000 receipts per month** for every account
+  (`DEFAULT_MONTHLY_RECEIPT_LIMIT` and migration 072). The quota is reserved
+  atomically via `reserve_receipt_quota()` (`FOR UPDATE`) immediately before a
+  provider call for all accounts. Preflight errors (invalid file, missing
+  server key/config, quota exhausted) do not consume quota. Once a provider
+  call is attempted (including timeout or a response that later fails schema
   validation), the call counts against the monthly quota. Monthly reset logic
   is unchanged.
 - Image/PDF text is treated as untrusted data; the system prompt forbids
@@ -112,6 +105,7 @@ authenticity.
 
 ## Environment
 
+- Required for the receipt reader: `ANTHROPIC_API_KEY` (server-side only).
 - Optional timeout: `PAYMENTS_AI_TIMEOUT_MS` (default 30000).
 - Recovery cron: `AUTOMATION_CRON_SECRET` and schedule a pinger for
   `GET /api/payments/cron`.
@@ -120,15 +114,16 @@ authenticity.
 
 ## Manual configuration still required
 
-1. Apply `supabase/migrations/071_payment_receipts_and_capi.sql`,
-   `supabase/migrations/072_receipt_reader_byok_and_limit.sql` and
-   `supabase/migrations/073_receipt_ai_anthropic_only.sql`.
-2. Configure a Meta app with the permissions above, a Business Messaging
+1. Apply `supabase/migrations/071_payment_receipts_and_capi.sql` and
+   `supabase/migrations/072_receipt_reader_byok_and_limit.sql` (no new
+   migration is required for this reorganization).
+2. Configure `ANTHROPIC_API_KEY` in the server environment.
+3. Configure a Meta app with the permissions above, a Business Messaging
    Dataset (Pixel ID), and an access token; save them from `/meta-capi` (or
    `PUT /api/payments/capi-config`, encrypted at rest) and use the connection
    test backed by `POST /api/payments/capi-config/test`.
-3. Configure allowed receiver aliases/CBU/CVU, approval mode, currency and the
-   Anthropic API Key in `/meta-capi` (plan limits via the config API).
-4. Enable automatic processing from `/receipts` once Meta and Anthropic
-   credentials are configured.
-5. Schedule the protected `/api/payments/cron` endpoint.
+4. Configure allowed receiver aliases/CBU/CVU, approval mode and currency in
+   the **Aprobación y seguridad** block inside `/receipts`.
+5. Enable automatic processing from `/receipts` once Meta credentials are
+   configured.
+6. Schedule the protected `/api/payments/cron` endpoint.

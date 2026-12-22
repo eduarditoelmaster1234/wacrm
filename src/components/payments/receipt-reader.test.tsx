@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@app-messages';
@@ -8,15 +8,9 @@ import {
   isReceiptReaderReady,
 } from '@/lib/payments-ui/receipt-reader';
 
-import { AnthropicApiKeyCard } from './anthropic-api-key-card';
-
-vi.mock('@/hooks/use-auth', () => ({
-  useAuth: () => ({
-    accountId: 'acc-1',
-    canEditSettings: false,
-    profileLoading: false,
-  }),
-}));
+import { ReceiptApprovalSecurityCard } from './receipt-approval-security-card';
+import { ReceiptReaderPanel } from './receipt-reader-panel';
+import type { CapiConfig } from './types';
 
 function render(node: React.ReactNode) {
   return renderToStaticMarkup(
@@ -24,6 +18,28 @@ function render(node: React.ReactNode) {
       {node}
     </NextIntlClientProvider>
   );
+}
+
+function config(overrides: Partial<CapiConfig> = {}): CapiConfig {
+  return {
+    configured: true,
+    enabled: false,
+    dataset_id: null,
+    test_event_code: null,
+    default_currency: 'ARS',
+    approval_mode: 'manual',
+    allowed_aliases: [],
+    max_receipt_age_hours: 24,
+    min_confidence_score: 0.75,
+    plan_tier: 'free',
+    monthly_receipt_limit: 5000,
+    receipts_used_this_month: 0,
+    quota_reset_at: null,
+    hasAccessToken: false,
+    created_at: null,
+    updated_at: null,
+    ...overrides,
+  };
 }
 
 describe('receipt reader helpers', () => {
@@ -63,97 +79,72 @@ describe('receipt reader helpers', () => {
     ).toMatchObject({ percent: 100, remaining: 0, state: 'limit_reached' });
   });
 
-  it('requires Meta credentials and an Anthropic key to enable processing', () => {
+  it('requires only Meta credentials to enable processing', () => {
     expect(
       isReceiptReaderReady({
         dataset_id: '123',
         hasAccessToken: true,
-        hasAiApiKey: true,
       })
     ).toBe(true);
     expect(
       isReceiptReaderReady({
         dataset_id: '123',
-        hasAccessToken: true,
-        hasAiApiKey: false,
+        hasAccessToken: false,
       })
     ).toBe(false);
     expect(
       isReceiptReaderReady({
         dataset_id: null,
         hasAccessToken: true,
-        hasAiApiKey: true,
       })
     ).toBe(false);
   });
 });
 
-describe('AnthropicApiKeyCard', () => {
-  it('shows the configured state without rendering or accepting a stored plaintext key', () => {
+describe('receipt configuration blocks', () => {
+  it('shows a Meta-only missing-credentials notice without AI references', () => {
     const html = render(
-      <AnthropicApiKeyCard
-        hasStoredKey
-        apiKeyInput=""
-        clearPending={false}
-        disabled={false}
-        onApiKeyChange={() => {}}
-        onConfirmClear={() => {}}
-        onUndoClear={() => {}}
+      <ReceiptReaderPanel
+        config={config()}
+        saving={false}
+        onToggle={async () => ({ ok: true, config: config() })}
       />
     );
 
-    expect(html).toContain('Artificial intelligence for receipts');
-    expect(html).toContain('Claude Haiku 5.5');
-    expect(html).toContain('API key configured');
-    expect(html).toContain('type="password"');
-    expect(html).toContain('value=""');
-    expect(html).toContain('Delete API key');
-    expect(html).not.toContain('sk-ant');
+    expect(html).toContain(
+      'To enable automatic processing, configure Meta Pixel &amp; CAPI first.'
+    );
+    expect(html).toContain('href="/meta-capi"');
+    expect(html).toContain('0 / 5,000 receipts');
+    expect(html).not.toMatch(/anthropic|api key|inteligencia artificial/i);
   });
 
-  it('shows an unconfigured state and supports replacing or clearing the key', () => {
-    const empty = render(
-      <AnthropicApiKeyCard
-        hasStoredKey={false}
-        apiKeyInput=""
-        clearPending={false}
-        disabled={false}
-        onApiKeyChange={() => {}}
-        onConfirmClear={() => {}}
-        onUndoClear={() => {}}
+  it('renders approval and security with its own save controls', () => {
+    const html = render(
+      <ReceiptApprovalSecurityCard
+        config={config({
+          enabled: true,
+          dataset_id: '1234567890',
+          hasAccessToken: true,
+          approval_mode: 'auto',
+          default_currency: 'ARS',
+          allowed_aliases: ['casino.demo'],
+        })}
+        saving={false}
+        onSave={async () => ({ ok: true, config: config() })}
       />
     );
-    expect(empty).toContain('API key not configured');
-    expect(empty).not.toContain('Delete API key');
 
-    const replacing = render(
-      <AnthropicApiKeyCard
-        hasStoredKey
-        apiKeyInput="sk-ant-new"
-        clearPending={false}
-        disabled={false}
-        onApiKeyChange={() => {}}
-        onConfirmClear={() => {}}
-        onUndoClear={() => {}}
-      />
+    expect(html).toContain('Approval &amp; security');
+    expect(html).toContain('Manual approval');
+    expect(html).toContain('Automatic approval');
+    expect(html).toContain('Default currency');
+    expect(html).toContain('Allowed aliases, CBU or CVU');
+    expect(html).toContain(
+      'Receipts whose receiver alias does not match this list will be sent for review.'
     );
-    expect(replacing).toContain('The API key will be replaced when you save.');
-
-    const clearing = render(
-      <AnthropicApiKeyCard
-        hasStoredKey
-        apiKeyInput=""
-        clearPending
-        disabled={false}
-        onApiKeyChange={() => {}}
-        onConfirmClear={() => {}}
-        onUndoClear={() => {}}
-      />
-    );
-    expect(clearing).toContain(
-      'The API key will be deleted when you save and automatic processing will pause.'
-    );
-    expect(clearing).toContain('Undo');
-    expect(clearing).toContain('API key configured');
+    expect(html).toContain('Save changes');
+    expect(html).toContain('casino.demo');
+    expect(html).not.toMatch(/anthropic|api key|inteligencia artificial/i);
   });
 });

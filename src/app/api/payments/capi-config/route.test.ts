@@ -84,7 +84,7 @@ describe('GET /api/payments/capi-config', () => {
     expect((await (GET() as unknown as Promise<{ status: number }>)).status).toBe(403)
   })
 
-  it('returns defaults when no config exists', async () => {
+  it('returns defaults when no config exists and exposes no AI fields', async () => {
     const res = (await GET()) as unknown as {
       status: number
       body: Record<string, unknown>
@@ -96,19 +96,22 @@ describe('GET /api/payments/capi-config', () => {
       default_currency: 'ARS',
       approval_mode: 'manual',
       monthly_receipt_limit: 5000,
-      ai_provider: null,
       hasAccessToken: false,
-      hasAiApiKey: false,
     })
+    expect(res.body).not.toHaveProperty('ai_provider')
+    expect(res.body).not.toHaveProperty('ai_model')
+    expect(res.body).not.toHaveProperty('hasAiApiKey')
   })
 
-  it('serializes legacy provider configs as unconfigured without leaking or reusing keys', async () => {
+  it('ignores legacy per-account AI columns and never leaks their encrypted keys', async () => {
     for (const legacyProvider of ['platform_default', 'gemini', 'openai']) {
       fakeDb.reset()
+      const legacyKey = encrypt(`${legacyProvider}-legacy-key`)
       fakeDb.seed('meta_capi_configs', [
         makeReceiptConfig({
           ai_provider: legacyProvider,
-          ai_api_key_encrypted: encrypt(`${legacyProvider}-legacy-key`),
+          ai_model: `${legacyProvider}-model`,
+          ai_api_key_encrypted: legacyKey,
           monthly_receipt_limit: 50,
         }),
       ])
@@ -119,12 +122,13 @@ describe('GET /api/payments/capi-config', () => {
       expect(res.status).toBe(200)
       expect(res.body).toMatchObject({
         configured: true,
-        ai_provider: null,
-        ai_model: null,
-        hasAiApiKey: false,
         monthly_receipt_limit: 50,
       })
+      expect(res.body).not.toHaveProperty('ai_provider')
+      expect(res.body).not.toHaveProperty('ai_model')
+      expect(res.body).not.toHaveProperty('hasAiApiKey')
       expect(JSON.stringify(res.body)).not.toContain(`${legacyProvider}-legacy-key`)
+      expect(JSON.stringify(res.body)).not.toContain(legacyKey)
     }
   })
 
@@ -164,27 +168,7 @@ describe('GET /api/payments/capi-config', () => {
     }
   })
 
-  it('returns the centralized recommended model for legacy stored model values', async () => {
-    fakeDb.seed('meta_capi_configs', [
-      makeReceiptConfig({
-        ai_provider: 'anthropic',
-        ai_model: 'claude-legacy-custom',
-        ai_api_key_encrypted: encrypt('existing-ai'),
-      }),
-    ])
-    const res = (await GET()) as unknown as {
-      status: number
-      body: Record<string, unknown>
-    }
-    expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({
-      ai_provider: 'anthropic',
-      ai_model: 'claude-haiku-5-5',
-      hasAiApiKey: true,
-    })
-  })
-
-  it('never leaks encrypted or plaintext tokens or AI keys', async () => {
+  it('never leaks Meta tokens or legacy encrypted AI keys', async () => {
     const encToken = encrypt('meta-token-plain')
     const encAi = encrypt('ai-key-plain')
     fakeDb.seed('meta_capi_configs', [
@@ -204,7 +188,6 @@ describe('GET /api/payments/capi-config', () => {
       configured: true,
       enabled: true,
       hasAccessToken: true,
-      hasAiApiKey: true,
     })
     const serialized = JSON.stringify(res.body)
     expect(serialized).not.toContain(encToken)
@@ -232,38 +215,29 @@ describe('PUT /api/payments/capi-config', () => {
     expect(fakeDb.rows('meta_capi_configs')).toHaveLength(0)
   })
 
-  it('encrypts tokens at rest and never returns them', async () => {
+  it('encrypts Meta tokens at rest and never returns them', async () => {
     const res = await put({
       enabled: true,
       dataset_id: '1234567890',
       access_token: 'meta-token-plain',
-      ai_api_key: 'ai-key-plain',
       allowed_aliases: ['casino.demo', 'casino.demo'],
     })
     expect(res.status).toBe(200)
     const row = fakeDb.rows('meta_capi_configs')[0]
     expect(row.access_token_encrypted).not.toBe('meta-token-plain')
     expect(decrypt(row.access_token_encrypted)).toBe('meta-token-plain')
-    expect(row.ai_api_key_encrypted).not.toBe('ai-key-plain')
-    expect(decrypt(row.ai_api_key_encrypted)).toBe('ai-key-plain')
     expect(row.allowed_aliases).toEqual(['casino.demo'])
     expect(row.account_id).toBe('acc-1')
     const serialized = JSON.stringify(res.body)
     expect(serialized).not.toContain('meta-token-plain')
-    expect(serialized).not.toContain('ai-key-plain')
     expect(serialized).not.toContain(row.access_token_encrypted)
-    expect(row.ai_provider).toBe('anthropic')
-    expect(row.ai_model).toBe('claude-haiku-5-5')
     expect(res.body).toMatchObject({
       hasAccessToken: true,
-      hasAiApiKey: true,
-      ai_provider: 'anthropic',
-      ai_model: 'claude-haiku-5-5',
       enabled: true,
     })
   })
 
-  it('preserves existing secrets on partial updates and updates only sent fields', async () => {
+  it('preserves existing secrets and legacy AI columns on partial updates', async () => {
     const encToken = encrypt('existing-token')
     const encAi = encrypt('existing-ai')
     fakeDb.seed('meta_capi_configs', [
@@ -271,6 +245,8 @@ describe('PUT /api/payments/capi-config', () => {
         enabled: true,
         dataset_id: '1234567890',
         access_token_encrypted: encToken,
+        ai_provider: 'gemini',
+        ai_model: 'gemini-helium',
         ai_api_key_encrypted: encAi,
         allowed_aliases: ['casino.demo'],
         approval_mode: 'manual',
@@ -285,13 +261,15 @@ describe('PUT /api/payments/capi-config', () => {
     const row = fakeDb.rows('meta_capi_configs')[0]
     expect(row.access_token_encrypted).toBe(encToken)
     expect(row.ai_api_key_encrypted).toBe(encAi)
+    expect(row.ai_provider).toBe('gemini')
+    expect(row.ai_model).toBe('gemini-helium')
     expect(row.approval_mode).toBe('auto')
     expect(row.allowed_aliases).toEqual(['nuevo.alias'])
     expect(row.max_receipt_age_hours).toBe(48)
     expect(row.dataset_id).toBe('1234567890')
   })
 
-  it('clears a secret only with an explicit instruction', async () => {
+  it('clears the Meta access token only with an explicit instruction', async () => {
     fakeDb.seed('meta_capi_configs', [
       makeReceiptConfig({
         enabled: true,
@@ -303,15 +281,13 @@ describe('PUT /api/payments/capi-config', () => {
     const res = await put({
       enabled: false,
       clear_access_token: true,
-      clear_ai_api_key: true,
     })
     expect(res.status).toBe(200)
     const row = fakeDb.rows('meta_capi_configs')[0]
     expect(row.access_token_encrypted).toBeNull()
-    expect(row.ai_api_key_encrypted).toBeNull()
+    expect(row.ai_api_key_encrypted).not.toBeNull()
     expect(res.body).toMatchObject({
       hasAccessToken: false,
-      hasAiApiKey: false,
     })
   })
 
@@ -319,66 +295,24 @@ describe('PUT /api/payments/capi-config', () => {
     expect(
       (await put({ access_token: 'x', clear_access_token: true })).status,
     ).toBe(400)
-    expect(
-      (await put({ ai_api_key: 'x', clear_ai_api_key: true })).status,
-    ).toBe(400)
     expect((await put({ max_receipt_age_hours: 9999 })).status).toBe(400)
     expect((await put({ min_confidence_score: 2 })).status).toBe(400)
     expect((await put({ default_currency: 'ZZZ' })).status).toBe(400)
-    for (const removed of ['platform_default', 'gemini', 'openai']) {
-      expect(
-        (await put({ ai_provider: removed, ai_api_key: 'x' })).status,
-      ).toBe(400)
-    }
-    expect(
-      (
-        await put({
-          ai_provider: 'anthropic',
-          ai_api_key: 'x',
-          ai_model: 'client-chosen-model',
-        })
-      ).status,
-    ).toBe(400)
   })
 
-  it('stores Anthropic keys with the fixed backend model and never reuses legacy keys', async () => {
-    const res = await put({
-      ai_api_key: 'anthropic-key',
-    })
-    expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({
-      ai_provider: 'anthropic',
-      ai_model: 'claude-haiku-5-5',
-      hasAiApiKey: true,
-      monthly_receipt_limit: 5000,
-    })
-
-    fakeDb.reset()
-    fakeDb.seed('meta_capi_configs', [
-      makeReceiptConfig({
-        ai_provider: 'gemini',
-        ai_model: 'gemini-helium',
-        ai_api_key_encrypted: encrypt('old-gemini-key'),
-        dataset_id: '1234567890',
-        access_token_encrypted: encrypt('meta-token'),
-        enabled: false,
-      }),
-    ])
-    const missingKey = await put({ ai_provider: 'anthropic' })
-    expect(missingKey.status).toBe(400)
-    expect(missingKey.body).toMatchObject({ code: 'ai_api_key_required' })
-
-    const replaced = await put({ ai_api_key: 'new-anthropic-key' })
-    expect(replaced.status).toBe(200)
-    const row = fakeDb.rows('meta_capi_configs')[0]
-    expect(row.ai_provider).toBe('anthropic')
-    expect(row.ai_model).toBe('claude-haiku-5-5')
-    expect(decrypt(row.ai_api_key_encrypted)).toBe('new-anthropic-key')
-    expect(replaced.body).toMatchObject({
-      ai_provider: 'anthropic',
-      ai_model: 'claude-haiku-5-5',
-      hasAiApiKey: true,
-    })
+  it('rejects any attempt to set or clear AI credentials from the client', async () => {
+    const invalidBodies = [
+      { ai_api_key: 'sk-ant-client' },
+      { clear_ai_api_key: true },
+      { ai_provider: 'anthropic' },
+      { ai_method: 'anthropic' },
+      { ai_model: 'client-chosen-model' },
+    ]
+    for (const body of invalidBodies) {
+      const res = await put(body)
+      expect(res.status).toBe(400)
+    }
+    expect(fakeDb.rows('meta_capi_configs')).toHaveLength(0)
   })
 
   it('creates new accounts with the 5,000 monthly limit', async () => {
@@ -388,14 +322,50 @@ describe('PUT /api/payments/capi-config', () => {
     expect(res.body).toMatchObject({ monthly_receipt_limit: 5000 })
   })
 
-  it('refuses to enable without dataset and token', async () => {
+  it('refuses to enable without Meta dataset and token', async () => {
     const res = await put({ enabled: true, dataset_id: '1234567890' })
     expect(res.status).toBe(400)
     expect(res.body).toMatchObject({ code: 'capi_credentials_required' })
     expect(fakeDb.rows('meta_capi_configs')).toHaveLength(0)
   })
 
-  it('pauses an active integration when credentials are explicitly removed', async () => {
+  it('enables the reader with Meta credentials even without per-account AI fields', async () => {
+    fakeDb.seed('meta_capi_configs', [
+      makeReceiptConfig({
+        enabled: false,
+        dataset_id: '1234567890',
+        access_token_encrypted: encrypt('existing-token'),
+        ai_provider: null,
+        ai_model: null,
+        ai_api_key_encrypted: null,
+      }),
+    ])
+    const res = await put({ enabled: true })
+    expect(res.status).toBe(200)
+    const row = fakeDb.rows('meta_capi_configs')[0]
+    expect(row.enabled).toBe(true)
+    expect(row.ai_provider).toBeNull()
+    expect(row.ai_api_key_encrypted).toBeNull()
+    expect(res.body).toMatchObject({ enabled: true, hasAccessToken: true })
+  })
+
+  it('does not block processing because of legacy AI provider columns', async () => {
+    fakeDb.seed('meta_capi_configs', [
+      makeReceiptConfig({
+        enabled: false,
+        dataset_id: '1234567890',
+        access_token_encrypted: encrypt('existing-token'),
+        ai_provider: 'gemini',
+        ai_model: 'gemini-helium',
+        ai_api_key_encrypted: null,
+      }),
+    ])
+    const res = await put({ enabled: true })
+    expect(res.status).toBe(200)
+    expect(fakeDb.rows('meta_capi_configs')[0].enabled).toBe(true)
+  })
+
+  it('pauses an active integration when Meta credentials are explicitly removed', async () => {
     fakeDb.seed('meta_capi_configs', [
       makeReceiptConfig({
         enabled: true,
@@ -412,38 +382,5 @@ describe('PUT /api/payments/capi-config', () => {
       enabled: false,
       hasAccessToken: false,
     })
-  })
-
-  it('rejects enabling the reader without AI provider credentials and pauses on key removal', async () => {
-    fakeDb.seed('meta_capi_configs', [
-      makeReceiptConfig({
-        enabled: false,
-        dataset_id: '1234567890',
-        access_token_encrypted: encrypt('existing-token'),
-        ai_provider: null,
-        ai_api_key_encrypted: null,
-      }),
-    ])
-    const denied = await put({ enabled: true })
-    expect(denied.status).toBe(400)
-    expect(denied.body).toMatchObject({ code: 'ai_credentials_required' })
-
-    fakeDb.reset()
-    fakeDb.seed('meta_capi_configs', [
-      makeReceiptConfig({
-        enabled: true,
-        dataset_id: '1234567890',
-        access_token_encrypted: encrypt('existing-token'),
-        ai_provider: 'anthropic',
-        ai_api_key_encrypted: encrypt('existing-ai'),
-      }),
-    ])
-    const cleared = await put({ clear_ai_api_key: true })
-    expect(cleared.status).toBe(200)
-    const row = fakeDb.rows('meta_capi_configs')[0]
-    expect(row.ai_api_key_encrypted).toBeNull()
-    expect(row.ai_provider).toBeNull()
-    expect(row.ai_model).toBeNull()
-    expect(row.enabled).toBe(false)
   })
 })

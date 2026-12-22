@@ -2237,7 +2237,7 @@
     },
     "payments": {
       "pageTitle": "Meta Pixel 및 CAPI",
-      "pageDescription": "Meta Pixel과 Conversions API를 연결하고 Anthropic API Key를 설정하면 영수증을 자동으로 분석할 수 있습니다. 승인 규칙에 따라 전환으로 기록될 영수증이 결정됩니다.",
+      "pageDescription": "Meta Pixel을 연결하고 Conversions API를 활성화하여 승인된 구매를 전송하세요. 승인 및 보안 규칙은 영수증에서 설정합니다.",
       "restrictedTitle": "접근 제한",
       "restrictedDescription": "계정 관리자와 소유자만 Meta CAPI 및 영수증 설정을 보고 변경할 수 있습니다.",
       "loadFailed": "구성을 불러오지 못했습니다.",
@@ -2246,8 +2246,6 @@
       "card3": {
         "title": "Meta 연결",
         "description": "세 단계에 따라 Pixel과 Conversions API를 연결하세요. 승인된 구매만 Meta로 전송됩니다.",
-        "connectionTitle": "연결 상태 및 자격 증명",
-        "connectionDescription": "Meta Conversions API에 수동으로 접근하도록 구성합니다. 연결 테스트에는 저장된 자격 증명이 사용됩니다.",
         "statusDisconnected": "설정 안 됨",
         "statusPaused": "일시 중지",
         "statusActive": "활성",
@@ -2278,7 +2276,6 @@
         "testNetworkError": "연결 테스트를 위해 서버에 연결하지 못했습니다.",
         "testNeedsSavedCredentials": "테스트하기 전에 Pixel ID와 액세스 토큰을 저장하세요.",
         "testSavedHint": "새 구성을 테스트하려면 변경 사항을 저장하세요. 테스트는 저장된 설정을 사용합니다.",
-        "enableRequiresCredentials": "통합을 활성화하려면 Dataset ID와 액세스 토큰을 구성하세요.",
         "steps": {
           "pixelTitle": "Meta Pixel 연결",
           "pixelDescription": "Meta Pixel ID를 입력하세요. 전환을 수신하는 데이터셋의 숫자 식별자입니다.",
@@ -2289,7 +2286,6 @@
         },
         "tokenShow": "토큰 보기",
         "tokenHide": "토큰 숨기기",
-        "statusConfigured": "설정됨",
         "stepConfigured": "완료",
         "stepMissing": "필요",
         "stepVerified": "확인됨",
@@ -2307,44 +2303,6 @@
           "generic": "Pixel ID와 액세스 토큰을 확인한 후 다시 시도하세요."
         }
       },
-      "card4": {
-        "title": "승인 및 보안",
-        "description": "전환이 기록되기 전에 영수증을 검증하는 방식을 정의합니다.",
-        "modeGroupLabel": "승인 모드",
-        "modes": {
-          "manual": {
-            "name": "수동 승인",
-            "description": "에이전트가 승인하고 Meta로 전송하기 전에 모든 영수증을 검토합니다."
-          },
-          "auto": {
-            "name": "자동 승인",
-            "description": "검증 규칙을 통과한 영수증은 자동으로 승인될 수 있습니다."
-          }
-        },
-        "fields": {
-          "currency": "기본 통화",
-          "currencyHint": "영수증에 통화가 표시되지 않은 경우 금액 보정 및 Meta 이벤트에 사용됩니다.",
-          "currencyInvalid": "유효한 3자리 통화 코드를 선택하세요.",
-          "maxAge": "최대 영수증 경과 시간",
-          "maxAgeSuffix": "시간",
-          "maxAgeHint": "1~720시간 사이.",
-          "maxAgeInvalid": "1~720 사이의 정수를 입력하세요.",
-          "minConfidence": "최소 AI 신뢰도",
-          "minConfidenceHint": "0~1 사이, 예: 0.75.",
-          "minConfidenceInvalid": "0~1 사이의 값을 입력하세요."
-        },
-        "aliases": {
-          "label": "허용된 별칭, CBU 또는 CVU",
-          "description": "수신 별칭이 이 목록과 일치하지 않는 영수증은 검토로 전송됩니다.",
-          "placeholder": "별칭, CBU 또는 CVU",
-          "add": "별칭 추가",
-          "empty": "아직 추가된 별칭이 없습니다.",
-          "remove": "{value} 삭제",
-          "duplicate": "이 별칭은 이미 목록에 있습니다.",
-          "maxReached": "최대 200개 별칭에 도달했습니다."
-        },
-        "safetyNote": "승인된 영수증만 전환을 생성합니다. 대기 중, 의심, 중복 및 거부된 영수증은 Meta로 전송되지 않습니다."
-      },
       "saveBar": {
         "unsaved": "저장되지 않은 변경 사항",
         "saved": "저장되지 않은 변경 사항 없음",
@@ -2356,24 +2314,6 @@
         "saveFailed": "구성을 저장하지 못했습니다.",
         "saveNetworkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요.",
         "validationFailed": "저장하기 전에 표시된 필드를 확인하세요."
-      },
-      "ai": {
-        "title": "영수증용 인공지능",
-        "description": "WACRM은 Claude Haiku 5.5를 사용해 영수증 이미지와 파일을 자동으로 분석합니다.",
-        "inputLabel": "Anthropic API Key",
-        "placeholder": "Anthropic API Key를 입력하세요",
-        "replacePlaceholder": "현재 키를 교체할 새 API Key를 입력하세요",
-        "configured": "API Key 설정됨",
-        "notConfigured": "API Key 미설정",
-        "showKey": "API Key 표시",
-        "hideKey": "API Key 숨기기",
-        "hint": "영수증 분석에만 사용됩니다.",
-        "storedHint": "키가 저장되어 있습니다. 유지하려면 비워 두고, 교체하려면 새 키를 입력하세요.",
-        "willReplace": "저장하면 API Key가 교체됩니다.",
-        "willClear": "저장하면 API Key가 삭제되고 자동 처리가 일시 중지됩니다.",
-        "undoRemove": "되돌리기",
-        "remove": "API Key 삭제",
-        "encryptionNote": "키는 암호화되어 저장되며 다시 표시되지 않고, WACRM은 어떤 응답에도 노출하지 않습니다."
       }
     }
   },
@@ -3104,8 +3044,8 @@
         "detectDesc": "WhatsApp으로 받은 이미지와 PDF를 감지해 분석 대기열에 넣습니다.",
         "duplicate": "중복 확인",
         "duplicateDesc": "파일 해시와 작업 ID를 기존 영수증과 비교합니다.",
-        "ai": "AI 판독",
-        "aiDesc": "Claude Haiku 5.5가 금액, 통화, 발신자, 수취인, 날짜 및 거래 식별자를 추출합니다.",
+        "ai": "영수증 판독",
+        "aiDesc": "분석 서비스가 금액, 통화, 발신자, 수취인, 날짜 및 거래 식별자를 추출합니다.",
         "fraud": "사기 방지 검증",
         "fraudDesc": "별칭, 경과 시간, 신뢰도, 시각적 조작 신호를 설정한 규칙과 비교합니다.",
         "review": "검토 또는 승인",
@@ -3219,21 +3159,21 @@
         "contradictory_information": "모순되는 정보"
       },
       "errors": {
-        "provider_not_configured": "AI 제공업체가 설정되지 않았습니다.",
-        "invalid_key": "AI API 키가 올바르지 않습니다.",
-        "rate_limited": "제공업체 요청 한도에 도달했습니다.",
-        "timeout": "AI 제공업체 응답 시간이 초과되었습니다.",
-        "network_error": "AI 제공업체에 연결하지 못했습니다.",
-        "provider_unavailable": "AI 제공업체를 사용할 수 없습니다.",
+        "provider_not_configured": "영수증 분석 서비스가 설정되지 않았습니다.",
+        "invalid_key": "영수증 분석 서비스 자격 증명이 올바르지 않습니다.",
+        "rate_limited": "영수증 분석 서비스 요청 한도에 도달했습니다.",
+        "timeout": "영수증 분석 서비스가 제시간에 응답하지 않았습니다.",
+        "network_error": "영수증 분석 서비스에 연결할 수 없습니다.",
+        "provider_unavailable": "영수증 분석 서비스를 사용할 수 없습니다.",
         "malformed_response": "AI 응답을 읽지 못했습니다.",
-        "provider_refused": "AI 제공업체가 요청을 거부했습니다.",
+        "provider_refused": "영수증 분석 서비스가 요청을 거부했습니다.",
         "unsupported_file_type": "지원되지 않는 파일 형식입니다.",
         "file_too_large": "파일이 너무 큽니다.",
         "mime_mismatch": "파일 내용이 형식과 일치하지 않습니다.",
         "quota_exceeded": "월간 영수증 할당량을 초과했습니다.",
         "quota_not_configured": "계정에 영수증 할당량이 설정되어 있지 않습니다.",
         "feature_disabled": "이 계정에서는 영수증 리더가 비활성화되어 있습니다.",
-        "provider_error": "AI 제공업체에서 오류를 반환했습니다.",
+        "provider_error": "영수증 분석 서비스에서 오류를 반환했습니다.",
         "media_download_failed": "영수증 파일을 다운로드하지 못했습니다."
       }
     },
@@ -3252,10 +3192,7 @@
       "enabledToast": "자동 처리가 활성화되었습니다.",
       "pausedToast": "자동 처리가 일시 중지되었습니다.",
       "toggleError": "자동 처리 상태를 업데이트하지 못했습니다.",
-      "networkError": "서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
-      "loadFailed": "자동 처리 상태를 불러오지 못했습니다.",
-      "retry": "다시 시도",
-      "missingConfig": "자동 처리를 활성화하려면 Anthropic API Key와 Meta 자격 증명을 완료하세요.",
+      "missingConfig": "자동 처리를 활성화하려면 먼저 Meta Pixel 및 CAPI를 설정하세요.",
       "configureLink": "Meta Pixel 및 CAPI로 이동",
       "usageTitle": "월간 사용량",
       "usageCount": "{used} / {limit}건의 영수증",
@@ -3263,6 +3200,45 @@
       "progressLabel": "월간 영수증 사용량",
       "nearLimit": "월간 영수증 한도에 가까워지고 있습니다.",
       "limitReached": "월간 한도에 도달했습니다. 사용량이 갱신되면 처리가 다시 시작됩니다."
+    },
+    "approval": {
+      "title": "승인 및 보안",
+      "description": "전환이 기록되기 전에 영수증을 검증하는 방식을 정의합니다.",
+      "modeGroupLabel": "승인 모드",
+      "modes": {
+        "manual": {
+          "name": "수동 승인",
+          "description": "에이전트가 승인하고 Meta로 전송하기 전에 모든 영수증을 검토합니다."
+        },
+        "auto": {
+          "name": "자동 승인",
+          "description": "검증 규칙을 통과한 영수증은 자동으로 승인될 수 있습니다."
+        }
+      },
+      "fields": {
+        "currency": "기본 통화",
+        "currencyHint": "영수증에 통화가 표시되지 않은 경우 금액 보정 및 Meta 이벤트에 사용됩니다.",
+        "currencyInvalid": "유효한 3자리 통화 코드를 선택하세요."
+      },
+      "aliases": {
+        "label": "허용된 별칭, CBU 또는 CVU",
+        "description": "수취인 별칭이 이 목록과 일치하지 않는 영수증은 검토로 전송됩니다.",
+        "placeholder": "별칭, CBU 또는 CVU",
+        "add": "별칭 추가",
+        "empty": "아직 추가된 별칭이 없습니다.",
+        "remove": "{value} 삭제",
+        "duplicate": "이 별칭은 이미 목록에 있습니다.",
+        "maxReached": "최대 200개 별칭에 도달했습니다."
+      },
+      "safetyNote": "승인된 영수증만 전환을 생성합니다. 대기 중, 의심, 중복 및 거부된 영수증은 Meta로 전송되지 않습니다.",
+      "unsaved": "저장되지 않은 변경 사항",
+      "saved": "보류 중인 변경 사항 없음",
+      "discard": "취소",
+      "save": "변경 사항 저장",
+      "saving": "저장 중…",
+      "saveSuccess": "승인 및 보안이 저장되었습니다.",
+      "saveFailed": "승인 및 보안을 저장하지 못했습니다.",
+      "validationFailed": "저장하기 전에 표시된 필드를 확인하세요."
     }
   },
   "PaymentsErrors": {

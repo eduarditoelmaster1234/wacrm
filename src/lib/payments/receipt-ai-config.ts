@@ -1,22 +1,25 @@
-import { decrypt } from '@/lib/whatsapp/encryption'
 import { ReceiptVisionError, type ReceiptAiProvider } from './receipt-vision'
 import { recommendedReceiptAiModel } from './receipt-ai-models'
 
 export { DEFAULT_RECEIPT_AI_MODELS } from './receipt-ai-models'
 
+/**
+ * Legacy per-account AI fields that may still exist on old rows.
+ * They are intentionally ignored: the receipt reader always uses the
+ * global server-managed `ANTHROPIC_API_KEY`.
+ */
 export interface ReceiptAiConfigInput {
-  ai_provider: string | null
-  /** Ignored for resolution; old/custom stored values never override the fixed model. */
+  ai_provider?: string | null
   ai_model?: string | null
-  ai_api_key_encrypted: string | null
+  ai_api_key_encrypted?: string | null
 }
 
 export interface ResolvedReceiptAiConfig {
   provider: ReceiptAiProvider
   model: string
   apiKey: string
-  /** Kept for callers/tests: every resolved config uses the account's own key. */
-  isByok: true
+  /** The key is managed by the deployment owner via env, not by the account. */
+  isByok: false
 }
 
 export function isReceiptAiProvider(value: unknown): value is ReceiptAiProvider {
@@ -33,62 +36,34 @@ export function getReceiptAiTimeoutMs(env: EnvLike = process.env): number {
 }
 
 /**
- * Resolve which provider/model/key to use for an account.
+ * Resolve the provider/model/key used by the receipt reader.
  *
- * Anthropic is the only supported provider and every account must store
- * its own encrypted Anthropic API key. Legacy rows persisted with
- * `gemini`, `openai`, `platform_default` or no provider fail with a
- * controlled `provider_not_configured` error and never reuse old keys
- * or fall back to server env keys. The model is always the fixed
- * centralized Anthropic model; stored/custom `ai_model` values are
- * ignored for backwards compatibility.
+ * Anthropic is the only supported provider and the model is fixed in
+ * backend code. The API key is read exclusively from the server
+ * environment (`ANTHROPIC_API_KEY`); legacy per-account `ai_provider`,
+ * `ai_model` and encrypted key columns are ignored and never reused.
  */
 export function resolveReceiptAiConfig(
-  input: ReceiptAiConfigInput,
-  opts: {
-    decryptFn?: (value: string) => string
-  } = {},
+  opts: { env?: EnvLike } = {},
 ): ResolvedReceiptAiConfig {
-  const decryptFn = opts.decryptFn ?? decrypt
+  const env = opts.env ?? process.env
+  const apiKey =
+    typeof env.ANTHROPIC_API_KEY === 'string'
+      ? env.ANTHROPIC_API_KEY.trim()
+      : ''
 
-  if (!isReceiptAiProvider(input.ai_provider)) {
+  if (!apiKey) {
     throw new ReceiptVisionError(
       'provider_not_configured',
-      'Configurá tu API Key de Anthropic para el lector de comprobantes.',
-      { status: 400, retryable: false },
-    )
-  }
-
-  if (!input.ai_api_key_encrypted) {
-    throw new ReceiptVisionError(
-      'provider_not_configured',
-      'Falta configurar la API Key de Anthropic para el lector de comprobantes.',
-      { status: 400, retryable: false },
-    )
-  }
-
-  let apiKey: string
-  try {
-    apiKey = decryptFn(input.ai_api_key_encrypted)
-  } catch {
-    throw new ReceiptVisionError(
-      'invalid_key',
-      'La clave de IA guardada no se pudo descifrar. Volvé a cargarla.',
-      { status: 400, retryable: false },
-    )
-  }
-  if (!apiKey.trim()) {
-    throw new ReceiptVisionError(
-      'provider_not_configured',
-      'La clave de IA guardada está vacía.',
-      { status: 400, retryable: false },
+      'El servicio de análisis de comprobantes no está configurado en el servidor.',
+      { status: 503, retryable: false },
     )
   }
 
   return {
     provider: 'anthropic',
     model: recommendedReceiptAiModel(),
-    apiKey: apiKey.trim(),
-    isByok: true,
+    apiKey,
+    isByok: false,
   }
 }

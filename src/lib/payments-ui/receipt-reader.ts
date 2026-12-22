@@ -13,11 +13,11 @@ export interface ReceiptReaderUsage {
   state: ReceiptReaderUsageState;
 }
 
-/** True only when both Meta CAPI and Anthropic credentials are usable. */
+/** True when the Meta CAPI credentials required to activate the reader exist. */
 export function isReceiptReaderReady(
-  config: Pick<CapiConfig, 'dataset_id' | 'hasAccessToken' | 'hasAiApiKey'>
+  config: Pick<CapiConfig, 'dataset_id' | 'hasAccessToken'>
 ): boolean {
-  return Boolean(config.dataset_id && config.hasAccessToken && config.hasAiApiKey);
+  return Boolean(config.dataset_id && config.hasAccessToken);
 }
 
 /**

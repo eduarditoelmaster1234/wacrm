@@ -12,16 +12,11 @@ const latestSql = readFileSync(
   join(migrationsDir, '072_receipt_reader_byok_and_limit.sql'),
   'utf8',
 )
-const anthropicOnlySql = readFileSync(
-  join(migrationsDir, '073_receipt_ai_anthropic_only.sql'),
-  'utf8',
-)
 
 describe('migration 071_payment_receipts_and_capi', () => {
   it('is applied before the latest receipt-reader migration and follows idempotent conventions', () => {
     expect(files).toContain('071_payment_receipts_and_capi.sql')
-    expect(files).toContain('072_receipt_reader_byok_and_limit.sql')
-    expect(files.at(-1)).toBe('073_receipt_ai_anthropic_only.sql')
+    expect(files.at(-1)).toBe('072_receipt_reader_byok_and_limit.sql')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS meta_capi_configs')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS payment_receipts')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS payment_receipt_jobs')
@@ -154,26 +149,3 @@ describe('migration 072_receipt_reader_byok_and_limit', () => {
   })
 })
 
-
-describe('migration 073_receipt_ai_anthropic_only', () => {
-  it('pauses active rows without valid Anthropic credentials', () => {
-    expect(anthropicOnlySql).toMatch(
-      /UPDATE public\.meta_capi_configs\s+SET enabled = FALSE\s+WHERE enabled = TRUE[\s\S]*?ai_provider IS DISTINCT FROM 'anthropic'[\s\S]*?ai_api_key_encrypted IS NULL/,
-    )
-  })
-
-  it('normalizes legacy provider/model values without deleting keys or rows', () => {
-    expect(anthropicOnlySql).toMatch(
-      /UPDATE public\.meta_capi_configs\s+SET ai_provider = NULL,\s+ai_model = NULL\s+WHERE ai_provider IS NOT NULL\s+AND ai_provider <> 'anthropic';/,
-    )
-    expect(anthropicOnlySql).not.toContain('ai_api_key_encrypted = NULL')
-    expect(anthropicOnlySql).not.toContain('DELETE FROM')
-    expect(anthropicOnlySql).not.toContain('DROP TABLE')
-  })
-
-  it('tightens the provider constraint to anthropic or null', () => {
-    expect(anthropicOnlySql).toContain('DROP CONSTRAINT meta_capi_configs_ai_provider_valid')
-    expect(anthropicOnlySql).toMatch(/ai_provider = 'anthropic'/)
-    expect(anthropicOnlySql).not.toMatch(/ai_provider IN \('gemini'/)
-  })
-})

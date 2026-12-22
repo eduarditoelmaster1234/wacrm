@@ -221,7 +221,7 @@ describe('ReceiptAlerts', () => {
     expect(html).toContain('Visual signs of manipulation were detected.');
     expect(html).toContain('Editing artifacts');
     expect(html).toContain('Contradictory information');
-    expect(html).toContain('The AI provider timed out.');
+    expect(html).toContain('The receipt analysis service timed out.');
   });
 });
 
@@ -236,5 +236,15 @@ describe('Permissions', () => {
       'Only account administrators and owners can view and change the Meta CAPI and receipt settings.'
     );
     expect(html).not.toContain('Receipt reader');
+  });
+
+  it('keeps approval/security and AI configuration out of Meta Pixel & CAPI', () => {
+    auth.profileLoading = false;
+    auth.canEditSettings = true;
+    const html = render(<PaymentsSettings />);
+
+    expect(html).toContain('Meta Pixel &amp; CAPI');
+    expect(html).not.toContain('Approval &amp; security');
+    expect(html).not.toMatch(/artificial intelligence|api key|anthropic|claude|approval mode/i);
   });
 });

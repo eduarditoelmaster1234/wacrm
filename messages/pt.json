@@ -2237,7 +2237,7 @@
     },
     "payments": {
       "pageTitle": "Meta Pixel e CAPI",
-      "pageDescription": "Conecte seu Meta Pixel e Conversions API e configure sua API Key da Anthropic para analisar comprovantes automaticamente. As regras de aprovação definem quais comprovantes são convertidos.",
+      "pageDescription": "Conecte seu Meta Pixel e ative a Conversions API para enviar as compras aprovadas. As regras de aprovação e segurança são configuradas em Comprovantes.",
       "restrictedTitle": "Acesso restrito",
       "restrictedDescription": "Somente administradores e proprietários da conta podem ver e alterar as configurações de Meta CAPI e comprovantes.",
       "loadFailed": "Não foi possível carregar a configuração.",
@@ -2246,8 +2246,6 @@
       "card3": {
         "title": "Conexão com a Meta",
         "description": "Siga os três passos para conectar seu Pixel e Conversions API. Apenas compras aprovadas são enviadas à Meta.",
-        "connectionTitle": "Status e credenciais da conexão",
-        "connectionDescription": "Configure o acesso manual à Meta Conversions API. O teste de conexão usa as credenciais salvas.",
         "statusDisconnected": "Não configurado",
         "statusPaused": "Pausado",
         "statusActive": "Ativo",
@@ -2278,7 +2276,6 @@
         "testNetworkError": "Não foi possível conectar ao servidor para testar a conexão.",
         "testNeedsSavedCredentials": "Salve o ID do Pixel e o token de acesso antes de testar.",
         "testSavedHint": "Salve as alterações para testar a nova configuração. O teste usa os dados salvos.",
-        "enableRequiresCredentials": "Para habilitar a integração, configure um Dataset ID e um token de acesso.",
         "steps": {
           "pixelTitle": "Conectar Meta Pixel",
           "pixelDescription": "Informe o ID do seu Pixel da Meta. É o identificador numérico do conjunto de dados que recebe as conversões.",
@@ -2289,7 +2286,6 @@
         },
         "tokenShow": "Mostrar token",
         "tokenHide": "Ocultar token",
-        "statusConfigured": "Configurado",
         "stepConfigured": "Pronto",
         "stepMissing": "Falta",
         "stepVerified": "Verificado",
@@ -2307,44 +2303,6 @@
           "generic": "Verifique o ID do Pixel e o token de acesso e tente novamente."
         }
       },
-      "card4": {
-        "title": "Aprovação e segurança",
-        "description": "Defina como os comprovantes são validados antes de registrar uma conversão.",
-        "modeGroupLabel": "Modo de aprovação",
-        "modes": {
-          "manual": {
-            "name": "Aprovação manual",
-            "description": "Um agente revisa cada comprovante antes de aprová-lo e enviá-lo à Meta."
-          },
-          "auto": {
-            "name": "Aprovação automática",
-            "description": "Os comprovantes que passarem nas regras de validação podem ser aprovados automaticamente."
-          }
-        },
-        "fields": {
-          "currency": "Moeda padrão",
-          "currencyHint": "Usada para corrigir valores e nos eventos da Meta quando o comprovante não informa moeda.",
-          "currencyInvalid": "Selecione um código de moeda válido de 3 letras.",
-          "maxAge": "Idade máxima do comprovante",
-          "maxAgeSuffix": "horas",
-          "maxAgeHint": "Entre 1 e 720 horas.",
-          "maxAgeInvalid": "Digite um número inteiro entre 1 e 720.",
-          "minConfidence": "Confiança mínima da IA",
-          "minConfidenceHint": "Entre 0 e 1, por exemplo 0.75.",
-          "minConfidenceInvalid": "Digite um valor entre 0 e 1."
-        },
-        "aliases": {
-          "label": "Aliases, CBU ou CVU permitidos",
-          "description": "Os comprovantes cujo alias recebedor não corresponda a esta lista serão enviados para revisão.",
-          "placeholder": "Alias, CBU ou CVU",
-          "add": "Adicionar alias",
-          "empty": "Nenhum alias adicionado ainda.",
-          "remove": "Remover {value}",
-          "duplicate": "Esse alias já está na lista.",
-          "maxReached": "Você atingiu o máximo de 200 aliases."
-        },
-        "safetyNote": "Apenas comprovantes aprovados geram uma conversão. Pendentes, suspeitos, duplicados e rejeitados nunca são enviados à Meta."
-      },
       "saveBar": {
         "unsaved": "Alterações pendentes",
         "saved": "Sem alterações pendentes",
@@ -2356,24 +2314,6 @@
         "saveFailed": "Não foi possível salvar a configuração.",
         "saveNetworkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
         "validationFailed": "Revise os campos marcados antes de salvar."
-      },
-      "ai": {
-        "title": "Inteligência artificial para comprovantes",
-        "description": "O WACRM usa Claude Haiku 5.5 para analisar automaticamente imagens e arquivos de comprovantes.",
-        "inputLabel": "API Key da Anthropic",
-        "placeholder": "Digite sua API Key da Anthropic",
-        "replacePlaceholder": "Digite uma nova API Key para substituir a atual",
-        "configured": "API Key configurada",
-        "notConfigured": "API Key não configurada",
-        "showKey": "Mostrar API Key",
-        "hideKey": "Ocultar API Key",
-        "hint": "Usada exclusivamente para analisar comprovantes.",
-        "storedHint": "A chave está salva. Deixe o campo vazio para mantê-la ou digite uma nova para substituí-la.",
-        "willReplace": "A API Key será substituída ao salvar.",
-        "willClear": "A API Key será removida ao salvar e o processamento automático será pausado.",
-        "undoRemove": "Desfazer",
-        "remove": "Excluir API Key",
-        "encryptionNote": "A chave é armazenada criptografada, nunca é exibida novamente e o WACRM não a expõe em nenhuma resposta."
       }
     }
   },
@@ -3104,8 +3044,8 @@
         "detectDesc": "Imagens e PDFs recebidos pelo WhatsApp são detectados e colocados na fila para análise.",
         "duplicate": "Verificação de duplicados",
         "duplicateDesc": "O hash do arquivo e o ID da operação são comparados com comprovantes existentes.",
-        "ai": "Leitura com IA",
-        "aiDesc": "Claude Haiku 5.5 extrai o valor, a moeda, o remetente, o destinatário, a data e o identificador da operação.",
+        "ai": "Leitura do comprovante",
+        "aiDesc": "O serviço de análise extrai o valor, a moeda, o remetente, o destinatário, a data e o identificador da operação.",
         "fraud": "Validação antifraude",
         "fraudDesc": "Aliases, idade, confiança e sinais de adulteração visual são verificados com suas regras.",
         "review": "Revisão ou aprovação",
@@ -3219,21 +3159,21 @@
         "contradictory_information": "Informação contraditória"
       },
       "errors": {
-        "provider_not_configured": "O provedor de IA não está configurado.",
-        "invalid_key": "A chave de API de IA é inválida.",
-        "rate_limited": "O limite de requisições do provedor foi atingido.",
-        "timeout": "O provedor de IA demorou demais para responder.",
-        "network_error": "Não foi possível conectar ao provedor de IA.",
-        "provider_unavailable": "O provedor de IA está indisponível.",
+        "provider_not_configured": "O serviço de análise de comprovantes não está configurado.",
+        "invalid_key": "A credencial do serviço de análise de comprovantes é inválida.",
+        "rate_limited": "O serviço de análise de comprovantes atingiu o limite de solicitações.",
+        "timeout": "O serviço de análise de comprovantes não respondeu a tempo.",
+        "network_error": "Não foi possível conectar ao serviço de análise de comprovantes.",
+        "provider_unavailable": "O serviço de análise de comprovantes não está disponível.",
         "malformed_response": "Não foi possível ler a resposta da IA.",
-        "provider_refused": "O provedor de IA recusou a solicitação.",
+        "provider_refused": "O serviço de análise de comprovantes recusou a solicitação.",
         "unsupported_file_type": "Tipo de arquivo não suportado.",
         "file_too_large": "O arquivo é grande demais.",
         "mime_mismatch": "O conteúdo do arquivo não corresponde ao seu tipo.",
         "quota_exceeded": "A cota mensal de comprovantes foi excedida.",
         "quota_not_configured": "A conta não tem cota de comprovantes configurada.",
         "feature_disabled": "O leitor de comprovantes está desabilitado para esta conta.",
-        "provider_error": "O provedor de IA retornou um erro.",
+        "provider_error": "O serviço de análise de comprovantes retornou um erro.",
         "media_download_failed": "Não foi possível baixar o arquivo do comprovante."
       }
     },
@@ -3252,10 +3192,7 @@
       "enabledToast": "Processamento automático ativado.",
       "pausedToast": "Processamento automático pausado.",
       "toggleError": "Não foi possível atualizar o processamento automático.",
-      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
-      "loadFailed": "Não foi possível carregar o status do processamento automático.",
-      "retry": "Tentar novamente",
-      "missingConfig": "Para ativar o processamento automático, complete sua API Key da Anthropic e as credenciais da Meta.",
+      "missingConfig": "Para ativar o processamento automático, configure primeiro Meta Pixel e CAPI.",
       "configureLink": "Ir para Meta Pixel e CAPI",
       "usageTitle": "Consumo mensal",
       "usageCount": "{used} / {limit} comprovantes",
@@ -3263,6 +3200,45 @@
       "progressLabel": "Consumo mensal de comprovantes",
       "nearLimit": "Você está perto do limite mensal de comprovantes.",
       "limitReached": "Você atingiu o limite mensal. O processamento será retomado quando a cota for renovada."
+    },
+    "approval": {
+      "title": "Aprovação e segurança",
+      "description": "Defina como os comprovantes são validados antes de registrar uma conversão.",
+      "modeGroupLabel": "Modo de aprovação",
+      "modes": {
+        "manual": {
+          "name": "Aprovação manual",
+          "description": "Um agente revisa cada comprovante antes de aprová-lo e enviá-lo à Meta."
+        },
+        "auto": {
+          "name": "Aprovação automática",
+          "description": "Os comprovantes que passarem nas regras de validação podem ser aprovados automaticamente."
+        }
+      },
+      "fields": {
+        "currency": "Moeda padrão",
+        "currencyHint": "Usada para corrigir valores e nos eventos da Meta quando o comprovante não informa moeda.",
+        "currencyInvalid": "Selecione um código de moeda válido de 3 letras."
+      },
+      "aliases": {
+        "label": "Aliases, CBU ou CVU permitidos",
+        "description": "Os comprovantes cujo alias de destinatário não corresponda a esta lista serão enviados para revisão.",
+        "placeholder": "Alias, CBU ou CVU",
+        "add": "Adicionar alias",
+        "empty": "Nenhum alias adicionado ainda.",
+        "remove": "Remover {value}",
+        "duplicate": "Esse alias já está na lista.",
+        "maxReached": "Você atingiu o máximo de 200 aliases."
+      },
+      "safetyNote": "Apenas comprovantes aprovados geram uma conversão. Pendentes, suspeitos, duplicados e rejeitados nunca são enviados à Meta.",
+      "unsaved": "Alterações pendentes",
+      "saved": "Sem alterações pendentes",
+      "discard": "Descartar",
+      "save": "Salvar alterações",
+      "saving": "Salvando…",
+      "saveSuccess": "Aprovação e segurança salvas.",
+      "saveFailed": "Não foi possível salvar Aprovação e segurança.",
+      "validationFailed": "Verifique os campos marcados antes de salvar."
     }
   },
   "PaymentsErrors": {

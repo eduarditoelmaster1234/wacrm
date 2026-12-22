@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { FakeDb, makeReceiptConfig } from './__test-helpers__/fake-db'
@@ -141,6 +141,10 @@ beforeEach(() => {
   seedBaseConfig()
 })
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 describe('processReceiptFile — end-to-end rules', () => {
   it('processes, auto-approves and sends a Purchase event once', async () => {
     const args = baseFileArgs()
@@ -166,7 +170,7 @@ describe('processReceiptFile — end-to-end rules', () => {
       expect.objectContaining({
         provider: 'anthropic',
         model: 'claude-haiku-5-5',
-        apiKey: 'account-own-key',
+        apiKey: 'test-anthropic-key',
       }),
     )
 
@@ -180,16 +184,14 @@ describe('processReceiptFile — end-to-end rules', () => {
     expect(body.data[0].user_data.whatsapp_business_account_id).toBe('waba-123')
   })
 
-  it('uses the account own key and still consumes the monthly receipt quota', async () => {
+  it('uses the server-managed key and still consumes the monthly receipt quota', async () => {
     fakeDb.reset()
     seedBaseConfig({
-      ai_provider: 'anthropic',
-      ai_api_key_encrypted: encrypt('account-own-key'),
       monthly_receipt_limit: 5000,
       receipts_used_this_month: 0,
     })
     const analyze = vi.fn(async (args: { apiKey: string }) => {
-      expect(args.apiKey).toBe('account-own-key')
+      expect(args.apiKey).toBe('test-anthropic-key')
       const raw = receiptVisionResponseSchema.parse(rawExtraction())
       return {
         extraction: buildReceiptExtraction(raw),
@@ -206,11 +208,40 @@ describe('processReceiptFile — end-to-end rules', () => {
     expect(fakeDb.rows('meta_capi_configs')[0].receipts_used_this_month).toBe(1)
   })
 
-  it('rejects legacy platform_default without calling AI or consuming quota', async () => {
+  it('ignores legacy provider/key columns and uses the global Anthropic key', async () => {
     fakeDb.reset()
     seedBaseConfig({
       ai_provider: 'platform_default',
+      ai_model: null,
       ai_api_key_encrypted: null,
+    })
+    const analyze = makeAnalyze()
+    const result = await processReceiptFile(
+      baseFileArgs({
+        analyze,
+        fetchImpl: vi.fn(async () => jsonResponse({ events_received: 1 })) as unknown as typeof fetch,
+      }),
+    )
+    expect(result.receipt.status).toBe('approved')
+    expect(analyze).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'anthropic',
+        model: 'claude-haiku-5-5',
+        apiKey: 'test-anthropic-key',
+      }),
+    )
+    expect(
+      fakeDb.rpcCalls.filter((c) => c.name === 'reserve_receipt_quota'),
+    ).toHaveLength(1)
+    expect(fakeDb.rows('meta_capi_configs')[0].receipts_used_this_month).toBe(1)
+  })
+
+  it('fails with provider_not_configured without consuming quota when the server key is missing', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', '')
+    fakeDb.reset()
+    seedBaseConfig({
+      ai_provider: 'anthropic',
+      ai_api_key_encrypted: encrypt('legacy-account-key'),
     })
     const analyze = makeAnalyze()
     await expect(
@@ -242,12 +273,12 @@ describe('processReceiptFile — end-to-end rules', () => {
       expect.objectContaining({
         provider: 'anthropic',
         model: 'claude-haiku-5-5',
-        apiKey: 'anthropic-own-key',
+        apiKey: 'test-anthropic-key',
       }),
     )
   })
 
-  it('rejects legacy gemini and openai rows without calling AI or consuming quota', async () => {
+  it('ignores legacy gemini and openai columns and still processes with Anthropic', async () => {
     for (const legacyProvider of ['gemini', 'openai']) {
       fakeDb.reset()
       seedBaseConfig({
@@ -256,17 +287,20 @@ describe('processReceiptFile — end-to-end rules', () => {
         ai_api_key_encrypted: encrypt(`${legacyProvider}-old-key`),
       })
       const analyze = makeAnalyze()
-      await expect(
-        processReceiptFile(baseFileArgs({ analyze })),
-      ).rejects.toMatchObject({ code: 'provider_not_configured', retryable: false })
-      expect(analyze).not.toHaveBeenCalled()
-      expect(
-        fakeDb.rpcCalls.filter((c) => c.name === 'reserve_receipt_quota'),
-      ).toHaveLength(0)
-      expect(fakeDb.rows('payment_receipts')[0]).toMatchObject({
-        status: 'error',
-        processing_error: 'provider_not_configured',
-      })
+      const result = await processReceiptFile(
+        baseFileArgs({
+          analyze,
+          fetchImpl: vi.fn(async () => jsonResponse({ events_received: 1 })) as unknown as typeof fetch,
+        }),
+      )
+      expect(result.receipt.status).toBe('approved')
+      expect(analyze).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'anthropic',
+          model: 'claude-haiku-5-5',
+          apiKey: 'test-anthropic-key',
+        }),
+      )
     }
   })
 

@@ -42,7 +42,7 @@ import type { ReceiptStatus } from '@/lib/payments/types';
 
 import { PaymentsFailureAlert } from './payments-failure-alert';
 import { ReceiptCard } from './receipt-card';
-import { ReceiptReaderPanel } from './receipt-reader-panel';
+import { ReceiptConfigurationPanels } from './receipt-configuration-panels';
 import { ReceiptReviewDialogs } from './receipt-review-dialogs';
 import {
   RECEIPT_FILTERS,
@@ -557,8 +557,6 @@ export function ReceiptsView() {
           </div>
         </div>
 
-        <ReceiptReaderPanel />
-
         <div className="flex flex-col gap-2">
           <div
             role="group"
@@ -728,6 +726,8 @@ export function ReceiptsView() {
           </div>
         </div>
       ) : null}
+
+      <ReceiptConfigurationPanels />
 
       <Accordion className="border-border/60 bg-card/40 rounded-xl border px-4">
         <AccordionItem value="how-it-works" className="border-b-0">

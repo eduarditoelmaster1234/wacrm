@@ -460,23 +460,23 @@ export async function processReceiptFile(
       )
     }
 
-    // 5. Resolve provider/model/key (the account's own API key is required).
+    // 5. Resolve provider/model/key from the server-managed Anthropic env.
     let resolvedAi
     try {
-      resolvedAi = resolveReceiptAiConfig(config)
+      resolvedAi = resolveReceiptAiConfig()
     } catch (err) {
       if (err instanceof ReceiptVisionError) {
         throw new PaymentProcessingError(err.code, err.message, err.retryable)
       }
       throw new PaymentProcessingError(
         'provider_not_configured',
-        'No se pudo resolver la configuración de IA.',
+        'No se pudo resolver la configuración del servicio de IA.',
         false,
       )
     }
 
     // 6. Reserve the monthly receipt quota atomically BEFORE the provider
-    // call. The limit applies to every account, including BYOK.
+    // call. The monthly reader limit applies to every account.
     {
       const quota = await reserveReceiptQuota(db, args.accountId)
       if (!quota.reserved) {
