@@ -5,6 +5,7 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import {
   deleteMessageTemplate,
   editMessageTemplate,
@@ -144,12 +145,11 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
     }
 
     if (!isDryRun()) {
-      const { data: config, error: configError } = await supabase
-        .from('whatsapp_config')
-        .select('*')
-        .eq('account_id', accountId)
-        .single()
-      if (configError || !config) {
+      const config = await resolveAccountLine<{ access_token?: string | null }>(
+        supabase,
+        accountId,
+      )
+      if (!config || !config.access_token) {
         return NextResponse.json(
           { error: t('common.whatsappNotConfiguredDot') },
           { status: 400 },
@@ -257,12 +257,11 @@ export async function DELETE(_request: Request, context: TemplateIdContext) {
     }
 
     if (existing.meta_template_id && !isDryRun()) {
-      const { data: config, error: configError } = await supabase
-        .from('whatsapp_config')
-        .select('*')
-        .eq('account_id', accountId)
-        .single()
-      if (configError || !config || !config.waba_id) {
+      const config = await resolveAccountLine<{
+        waba_id?: string | null
+        access_token?: string | null
+      }>(supabase, accountId)
+      if (!config || !config.waba_id || !config.access_token) {
         return NextResponse.json(
           { error: t('templates.notConfiguredDelete') },
           { status: 400 },

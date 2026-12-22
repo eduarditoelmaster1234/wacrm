@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getSessionUser, resolveProfileAccountId } from '@/lib/auth/session-user'
 import { getMediaUrl, openMediaStream } from '@/lib/whatsapp/meta-api'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
 import { mediaProxyHeaders } from '@/lib/media/proxy-response-headers'
@@ -39,14 +40,13 @@ export async function GET(
       )
     }
 
-    // Fetch and decrypt WhatsApp config
-    const { data: config, error: configError } = await supabase
-      .from('whatsapp_config')
-      .select('*')
-      .eq('account_id', accountId)
-      .single()
+    // Optional line hint (used when a media URL belongs to a specific line).
+    const requestedLineId = new URL(request.url).searchParams.get('line_id')
+    const config = await resolveAccountLine<{
+      access_token?: string | null
+    }>(supabase, accountId, requestedLineId)
 
-    if (configError || !config) {
+    if (!config || !config.access_token) {
       return NextResponse.json(
         { error: t('common.whatsappNotConfigured') },
         { status: 400 }

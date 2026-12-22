@@ -122,14 +122,19 @@ export function SettingsOverview({
       const [row, health] = await Promise.allSettled([
         supabase
           .from('whatsapp_config')
-          .select('phone_number_id')
-          .eq('account_id', acctId)
-          .maybeSingle(),
+          .select('phone_number_id, is_archived')
+          .eq('account_id', acctId),
         fetch('/api/whatsapp/config', { cache: 'no-store' }).then((r) => r.json()),
       ]);
       if (cancelled) return;
+      const rows =
+        row.status === 'fulfilled'
+          ? ((row.value.data ?? []) as { phone_number_id?: string; is_archived?: boolean }[]).filter(
+              (line) => !line.is_archived,
+            )
+          : [];
       setWhatsapp({
-        configured: row.status === 'fulfilled' && !!row.value.data?.phone_number_id,
+        configured: rows.some((line) => !!line.phone_number_id),
         connected: health.status === 'fulfilled' && !!health.value?.connected,
       });
       setWhatsappLoading(false);

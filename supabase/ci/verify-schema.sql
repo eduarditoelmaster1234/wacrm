@@ -247,6 +247,46 @@ BEGIN
     RAISE EXCEPTION 'normalize_storage_media_urls triggers are missing — migration 069 did not apply';
   END IF;
 
+  -- Multi-line WhatsApp (073): line metadata, per-line conversations and
+  -- the one-query activity aggregation function.
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'whatsapp_config'
+      AND column_name IN (
+        'alias', 'is_archived', 'connection_origin', 'business_portfolio_id',
+        'quality_rating', 'messaging_limit', 'meta_status', 'meta_name_status',
+        'last_synced_at', 'last_sync_error'
+      )
+  ) <> 10 THEN
+    RAISE EXCEPTION 'whatsapp_config multi-line columns are missing — migration 073 did not apply';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'whatsapp_config_account_id_key'
+      AND conrelid = 'public.whatsapp_config'::regclass
+  ) THEN
+    RAISE EXCEPTION 'whatsapp_config is still limited to one line per account — migration 073 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'conversations' AND column_name = 'line_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'line_id'
+  ) THEN
+    RAISE EXCEPTION 'conversations/messages.line_id are missing — migration 073 did not apply';
+  END IF;
+  IF to_regclass('public.idx_conversations_account_contact_line') IS NULL
+     OR to_regclass('public.idx_conversations_account_contact') IS NOT NULL THEN
+    RAISE EXCEPTION 'conversation uniqueness is not per-line — migration 073 did not apply';
+  END IF;
+  IF to_regprocedure('public.line_activity_stats(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'public.line_activity_stats(uuid) is missing — migration 073 did not apply';
+  END IF;
+  IF has_function_privilege('anon', 'public.line_activity_stats(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute line_activity_stats — migration 073 grants are wrong';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

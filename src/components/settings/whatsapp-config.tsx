@@ -143,17 +143,18 @@ export function WhatsAppConfig() {
   const fetchConfig = useCallback(async (acctId: string) => {
     setLoading(true);
     try {
-      // Load form values from Supabase (shows what's in DB).
-      // Switched from `user_id` (which would only match the row's
-      // original author) to `account_id` so every member of the
-      // account sees the same saved configuration. UNIQUE(account_id)
-      // on the table guarantees the .maybeSingle() return type
-      // remains accurate.
-      const { data, error } = await supabase
+      // Multi-line accounts can own many rows. The legacy settings panel
+      // edits the account's default line (oldest connected, non-archived);
+      // additional lines live in /lines.
+      const { data: rows, error } = await supabase
         .from('whatsapp_config')
         .select('*')
         .eq('account_id', acctId)
-        .maybeSingle();
+        .order('created_at', { ascending: true });
+      const activeRows = (rows ?? []).filter(
+        (row) => !(row as { is_archived?: boolean }).is_archived,
+      );
+      const data = activeRows.find((row) => row.status === 'connected') ?? activeRows[0] ?? null;
 
       if (error) {
         console.error('Failed to load config row:', error);
@@ -254,6 +255,7 @@ export function WhatsAppConfig() {
       const { error } = await supabase
         .from('whatsapp_config')
         .update({ mirror_inbound_media: next })
+        .eq('id', config.id)
         .eq('account_id', accountId);
       if (error) throw new Error(error.message);
       setConfig({ ...config, mirror_inbound_media: next });

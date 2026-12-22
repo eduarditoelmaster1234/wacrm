@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireRole, type AccountContext } from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials';
 import type { TemplatePayload } from '@/lib/whatsapp/template-validators';
 import {
   checkRateLimit,
@@ -74,18 +75,18 @@ export function templatePayloadColumns(payload: TemplatePayload) {
   };
 }
 
-/** WABA id + decrypted token from whatsapp_config (400 if missing). */
+/** WABA id + decrypted token from the default (or requested) line. */
 export async function loadWabaCredentials(
   supabase: SupabaseClient,
-  accountId: string
+  accountId: string,
+  preferredLineId?: string | null
 ): Promise<{ ok: true; wabaId: string; accessToken: string } | Failure> {
-  const { data: config, error: configError } = await supabase
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .single();
+  const config = await resolveAccountLine<{
+    waba_id?: string | null;
+    access_token?: string | null;
+  }>(supabase, accountId, preferredLineId);
 
-  if (configError || !config) {
+  if (!config || !config.access_token) {
     return {
       ok: false,
       response: NextResponse.json(

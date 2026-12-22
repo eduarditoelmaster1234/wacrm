@@ -6,6 +6,10 @@ import {
 } from '@/lib/flows/meta-send'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
+  resolveAccountLine,
+  resolveConversationLineId,
+} from '@/lib/whatsapp/line-credentials'
+import {
   persistBotMessage,
   resolveEngineRecipient,
   sendWithPhoneVariants,
@@ -117,12 +121,17 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
 
   const recipient = await resolveEngineRecipient(db, input)
 
-  const { data: config, error: configErr } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', input.accountId)
-    .single()
-  if (configErr || !config) {
+  const lineId = await resolveConversationLineId(
+    db,
+    input.accountId,
+    input.conversationId,
+  )
+  const config = await resolveAccountLine<{
+    id: string
+    phone_number_id: string
+    access_token: string
+  }>(db, input.accountId, lineId)
+  if (!config || !config.phone_number_id || !config.access_token) {
     throw new Error(t('send.notConfigured'))
   }
 
@@ -180,6 +189,7 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   await persistBotMessage(db, {
     accountId: input.accountId,
     conversationId: input.conversationId,
+    lineId: config.id ?? null,
     row: {
       content_type,
       content_text,

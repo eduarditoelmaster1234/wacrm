@@ -21,6 +21,7 @@ export type MetaConnectStep =
   | 'register'
   | 'subscribe_waba'
   | 'subscribed_apps'
+  | 'oauth_exchange'
 
 /** The settings-form field (or external place) the user should look at. */
 export type MetaErrorField =
@@ -73,6 +74,7 @@ const STEP_LABEL: Record<MetaConnectStep, string> = {
   register: 'registering the phone number',
   subscribe_waba: 'subscribing the WhatsApp Business Account to the app',
   subscribed_apps: 'reading the WhatsApp Business Account subscriptions',
+  oauth_exchange: 'exchanging the Embedded Signup authorization code',
 }
 
 const TOKEN_HINT =
@@ -99,6 +101,9 @@ function objectForStep(
 ): { field: MetaErrorField; noun: string; id: string | null } {
   if (step === 'verify_number' || step === 'register') {
     return { field: 'phone_number_id', noun: 'Phone Number ID', id: ctx.phoneNumberId ?? null }
+  }
+  if (step === 'oauth_exchange') {
+    return { field: 'meta_account', noun: 'Meta app configuration', id: null }
   }
   return { field: 'waba_id', noun: 'WhatsApp Business Account ID', id: ctx.wabaId ?? null }
 }

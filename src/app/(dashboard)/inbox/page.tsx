@@ -232,11 +232,13 @@ function InboxPageInner() {
 
       const { data } = await supabase
         .from("whatsapp_config")
-        .select("status")
-        .eq("account_id", accountId)
-        .maybeSingle();
+        .select("status, is_archived")
+        .eq("account_id", accountId);
 
-      setWhatsappConnected(data?.status === "connected");
+      const lines = (data ?? []) as { status?: string; is_archived?: boolean }[];
+      setWhatsappConnected(
+        lines.some((line) => !line.is_archived && line.status === "connected"),
+      );
     };
 
     checkConnection();

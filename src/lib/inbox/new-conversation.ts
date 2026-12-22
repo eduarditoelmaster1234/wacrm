@@ -34,12 +34,19 @@ export async function findContactConversationId(
   accountId: string,
   contactId: string,
 ): Promise<string | null> {
-  const { data, error } = await db
+  // A contact can now have one conversation per line; pick the most
+  // recently active one instead of `.maybeSingle()` (which errors when
+  // more than one line owns a thread with the same contact).
+  const result = await db
     .from("conversations")
     .select("id")
     .eq("account_id", accountId)
     .eq("contact_id", contactId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data?.id as string | undefined) ?? null;
+    .order("last_message_at", { ascending: false })
+    .limit(1);
+  if (result.error) throw new Error(result.error.message);
+  const raw = (result as { data?: unknown }).data;
+  const rows = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const first = rows[0] as { id?: string } | undefined;
+  return first?.id ?? null;
 }

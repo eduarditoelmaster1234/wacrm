@@ -12,6 +12,7 @@ import {
   SendMessageError,
 } from '@/lib/whatsapp/send-message'
 import { isUniqueViolation } from '@/lib/contacts/dedupe'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -210,14 +211,28 @@ async function findOrCreateConversation(
   userId: string,
   contactId: string,
 ): Promise<string | null> {
+  const line = await resolveAccountLine<{ id: string }>(supabase, accountId)
+  const lineId = line?.id ?? null
+
+  const matchesLine = (row: { line_id?: unknown }) =>
+    !('line_id' in row) || row.line_id === lineId
+
   const findExisting = async () => {
-    const { data } = await supabase
+    const result = await supabase
       .from('conversations')
-      .select('id')
+      .select('id, line_id')
       .eq('account_id', accountId)
       .eq('contact_id', contactId)
-      .maybeSingle()
-    return data?.id ?? null
+    const raw = (result as { data?: unknown }).data
+    const rows = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === 'object'
+        ? [raw]
+        : []
+    const match = (rows as { id?: string; line_id?: unknown }[]).find(
+      (row) => typeof row.id === 'string' && matchesLine(row),
+    )
+    return match?.id ?? null
   }
 
   const existingId = await findExisting()
@@ -229,6 +244,7 @@ async function findOrCreateConversation(
       account_id: accountId,
       user_id: userId,
       contact_id: contactId,
+      line_id: lineId,
     })
     .select('id')
     .single()

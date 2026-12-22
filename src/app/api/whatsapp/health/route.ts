@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import { getPhoneNumberHealth } from '@/lib/whatsapp/meta-api'
 import {
   parseMessagingLimit,
@@ -28,13 +29,18 @@ export async function GET() {
     const limit = checkRateLimit(`whatsapp-health:${userId}`, RATE_LIMITS.whatsappHealth)
     if (!limit.success) return rateLimitResponse(limit)
 
-    const { data: config } = await supabase
-      .from('whatsapp_config')
-      .select('phone_number_id, access_token, status')
-      .eq('account_id', accountId)
-      .maybeSingle()
+    const config = await resolveAccountLine<{
+      phone_number_id?: string
+      access_token?: string
+      status?: string
+    }>(
+      supabase,
+      accountId,
+      null,
+      'id, phone_number_id, access_token, status, is_archived, created_at',
+    )
 
-    if (!config || config.status !== 'connected' || !config.phone_number_id) {
+    if (!config || config.status !== 'connected' || !config.phone_number_id || !config.access_token) {
       return reply({ state: 'disconnected', ...EMPTY })
     }
 

@@ -16,7 +16,10 @@ const latestSql = readFileSync(
 describe('migration 071_payment_receipts_and_capi', () => {
   it('is applied before the latest receipt-reader migration and follows idempotent conventions', () => {
     expect(files).toContain('071_payment_receipts_and_capi.sql')
-    expect(files.at(-1)).toBe('072_receipt_reader_byok_and_limit.sql')
+    expect(files).toContain('072_receipt_reader_byok_and_limit.sql')
+    expect(files.indexOf('072_receipt_reader_byok_and_limit.sql')).toBeGreaterThan(
+      files.indexOf('071_payment_receipts_and_capi.sql'),
+    )
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS meta_capi_configs')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS payment_receipts')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS payment_receipt_jobs')

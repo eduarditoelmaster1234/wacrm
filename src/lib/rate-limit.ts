@@ -208,6 +208,9 @@ export const RATE_LIMITS = {
    *  (they still land in the inbox for a human). */
   aiAutoReplyAccount: { limit: 30, windowMs: 60_000 },
   whatsappAdmin: { limit: 30, windowMs: 60_000 },
+  /** Bulk Meta status refresh for the Lines screen (uses concurrency
+   *  inside one request; keep the trigger rate modest). */
+  linesSync: { limit: 6, windowMs: 60_000 },
   whatsappHealth: { limit: 30, windowMs: 60_000 },
   whatsappMedia: { limit: 240, windowMs: 60_000 },
   automationTrigger: { limit: 30, windowMs: 60_000 },

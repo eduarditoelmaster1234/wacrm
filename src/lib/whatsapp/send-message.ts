@@ -35,6 +35,7 @@ import {
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   phoneVariants,
@@ -258,20 +259,33 @@ export async function sendMessageToConversation(
   const hasValidPhone = resolvedTarget.isPhone;
   const sanitizedPhone = hasValidPhone ? sendTarget : '';
 
-  // WhatsApp config, account-scoped.
-  const { data: config, error: configError } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .single();
+  // Resolve the line that owns this conversation. Multi-line accounts keep
+  // each thread bound to its originating number; legacy rows without a
+  // line_id fall back to the account's default active line.
+  const conversationLineId =
+    typeof (conversation as { line_id?: unknown }).line_id === 'string'
+      ? ((conversation as { line_id: string }).line_id)
+      : null;
+  const line = await resolveAccountLine<{
+    id: string;
+    phone_number_id: string;
+    access_token: string;
+    status?: string | null;
+  }>(db, accountId, conversationLineId);
 
-  if (configError || !config) {
+  if (!line || !line.phone_number_id || !line.access_token) {
     throw new SendMessageError(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
     );
   }
+
+  const config = {
+    ...line,
+    phone_number_id: line.phone_number_id,
+    access_token: line.access_token,
+  };
 
   const accessToken = decrypt(config.access_token);
 
@@ -484,6 +498,7 @@ export async function sendMessageToConversation(
     .from('messages')
     .insert({
       conversation_id: conversationId,
+      line_id: config.id,
       sender_type: 'agent',
       sender_id: senderId ?? null,
       content_type: messageType,
@@ -524,6 +539,7 @@ export async function sendMessageToConversation(
       last_message_text: lastMessageText,
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      ...(conversationLineId ? {} : { line_id: config.id }),
     })
     .eq('id', conversationId)
     .eq('account_id', accountId);

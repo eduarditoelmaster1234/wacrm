@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import {
   MetaCapiError,
   cleanCtwaClid,
@@ -128,12 +129,12 @@ export async function POST(request: Request) {
     }
     let waConfig: WaConfigLite | null = null
     try {
-      const { data } = await db
-        .from('whatsapp_config')
-        .select('waba_id, phone_number_id')
-        .eq('account_id', ctx.accountId)
-        .maybeSingle()
-      waConfig = (data as unknown as WaConfigLite | null) ?? null
+      waConfig = (await resolveAccountLine<WaConfigLite & { id: string }>(
+        db,
+        ctx.accountId,
+        null,
+        'id, waba_id, phone_number_id, status, is_archived, created_at',
+      )) as unknown as WaConfigLite | null
     } catch {
       waConfig = null
     }

@@ -106,11 +106,13 @@ export async function persistBotMessage(
     conversationId: string;
     row: Record<string, unknown>;
     lastMessageText: string;
+    lineId?: string | null;
   }
 ): Promise<void> {
   const { error: msgErr } = await db.from('messages').insert({
     conversation_id: args.conversationId,
     sender_type: 'bot',
+    ...(args.lineId ? { line_id: args.lineId } : {}),
     ...args.row,
   });
   if (msgErr) {

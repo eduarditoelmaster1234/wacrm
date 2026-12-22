@@ -15,6 +15,7 @@ import {
   LogOut,
   MessageSquare,
   Radio,
+  RadioTower,
   ReceiptText,
   Settings,
   Shield,
@@ -99,6 +100,7 @@ const navGroups: { items: NavItem[] }[] = [
     items: [
       { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
       { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
+      { href: "/lines", labelKey: "lines", icon: RadioTower },
       { href: "/receipts", labelKey: "receipts", icon: ReceiptText },
       { href: "/notifications", labelKey: "notifications", icon: Bell },
     ],

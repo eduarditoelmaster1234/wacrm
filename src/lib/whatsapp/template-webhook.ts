@@ -170,13 +170,27 @@ async function findConfigsForWaba(event: TemplateEvent): Promise<WabaConfig[]> {
     return []
   }
 
-  const signedConfigs: WabaConfig[] = []
-  for (const config of data as WabaConfig[]) {
+  // Several lines of the same account can share a WABA now. Template
+  // events are account-scoped, so keep one signed config per account
+  // (preferring the oldest line) instead of treating each line as a
+  // separate tenant candidate.
+  const createdAt = (config: WabaConfig): number => {
+    const raw = (config as unknown as { created_at?: unknown }).created_at
+    if (typeof raw !== 'string') return 0
+    const parsed = Date.parse(raw)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+  const rows = [...(data as WabaConfig[])].sort(
+    (a, b) => createdAt(a) - createdAt(b),
+  )
+  const signedByAccount = new Map<string, WabaConfig>()
+  for (const config of rows) {
+    if (signedByAccount.has(config.account_id)) continue
     if (await isSignedByAccountApp(event.supabase, config, event.signer)) {
-      signedConfigs.push(config)
+      signedByAccount.set(config.account_id, config)
     }
   }
-  return signedConfigs
+  return [...signedByAccount.values()]
 }
 
 function updateTemplateInAccounts(event: TemplateEvent, configs: WabaConfig[]) {

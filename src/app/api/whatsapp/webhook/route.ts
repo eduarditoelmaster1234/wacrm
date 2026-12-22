@@ -436,7 +436,8 @@ async function processWebhook(
           // read before migration 039 lands would have it undefined,
           // and losing attachments is the failure mode worth avoiding.
           config.mirror_inbound_media !== false,
-          typeof config.waba_id === 'string' ? config.waba_id : null
+          typeof config.waba_id === 'string' ? config.waba_id : null,
+          typeof config.id === 'string' ? config.id : null
         )
       }
     }
@@ -625,7 +626,9 @@ async function processMessage(
   mirrorMedia: boolean,
   // WABA id from the account's WhatsApp config, snapshotted onto any
   // payment-receipt job for Meta CAPI attribution.
-  wabaId: string | null = null
+  wabaId: string | null = null,
+  // Line (whatsapp_config row) that received this delivery.
+  lineId: string | null = null
 ) {
   // Phone number OR business-scoped user ID — Meta sends only the
   // latter for a sender who has adopted a WhatsApp username (#519).
@@ -663,7 +666,8 @@ async function processMessage(
   const convResult = await findOrCreateConversation(
     accountId,
     configOwnerUserId,
-    contactRecord.id
+    contactRecord.id,
+    lineId
   )
   if (!convResult) return
   const conversation = convResult.conversation
@@ -756,6 +760,7 @@ async function processMessage(
     .upsert(
       {
         conversation_id: conversation.id,
+        line_id: lineId,
         sender_type: 'customer',
         content_type: contentType,
         content_text: contentText,
@@ -1489,8 +1494,15 @@ async function findOrCreateConversation(
   accountId: string,
   configOwnerUserId: string,
   contactId: string,
+  lineId: string | null,
 ) {
-  // Look for an existing conversation in this account, oldest-first.
+  const matchesLine = (row: { line_id?: unknown }) =>
+    !('line_id' in row) || row.line_id === lineId
+
+  // Look for an existing conversation in this account for the INBOUND
+  // LINE, oldest-first. Fetch a small page of rows and filter by line in
+  // application code so legacy rows (line_id NULL) remain compatible and
+  // conversations from different numbers never get merged.
   //
   // We deliberately do NOT use `.single()` here. `.single()` errors on
   // *both* 0 rows and ≥2 rows, and the old code treated any error as
@@ -1499,35 +1511,35 @@ async function findOrCreateConversation(
   // batch fans out to concurrent runs), every subsequent inbound
   // message errored on the lookup and created yet another conversation,
   // snowballing into a wall of duplicate chats (issue #363).
-  //
-  // Ordering oldest-first and taking one row makes the lookup resolve to
-  // the same canonical survivor the dedup migration (036) keeps, so any
-  // pre-existing duplicates converge instead of compounding.
   const { data: existingRows, error: findError } = await supabaseAdmin()
     .from('conversations')
     .select('*')
     .eq('account_id', accountId)
     .eq('contact_id', contactId)
     .order('created_at', { ascending: true })
-    .limit(1)
+    .limit(200)
 
   if (findError) {
     console.error('Error finding conversation:', findError)
     return null
   }
 
-  if (existingRows && existingRows.length > 0) {
-    return { conversation: existingRows[0], created: false }
+  const existing = (existingRows ?? []).find((row: { line_id?: unknown }) =>
+    matchesLine(row),
+  )
+  if (existing) {
+    return { conversation: existing, created: false }
   }
 
   // Create new conversation. Same tenancy + audit split as
-  // findOrCreateContact above.
+  // findOrCreateContact above; line_id binds the thread to its number.
   const { data: newConv, error: createError } = await supabaseAdmin()
     .from('conversations')
     .insert({
       account_id: accountId,
       user_id: configOwnerUserId,
       contact_id: contactId,
+      line_id: lineId,
     })
     .select()
     .single()
@@ -1535,8 +1547,8 @@ async function findOrCreateConversation(
   if (createError) {
     // Lost a race: a concurrent inbound delivery created the
     // conversation between our lookup and insert, and the unique index
-    // (migration 036) rejected the duplicate. Re-resolve the winning
-    // row instead of dropping the message — mirrors findOrCreateContact.
+    // rejected the duplicate. Re-resolve the winning row instead of
+    // dropping the message — mirrors findOrCreateContact.
     if (isUniqueViolation(createError)) {
       const { data: raced } = await supabaseAdmin()
         .from('conversations')
@@ -1544,9 +1556,12 @@ async function findOrCreateConversation(
         .eq('account_id', accountId)
         .eq('contact_id', contactId)
         .order('created_at', { ascending: true })
-        .limit(1)
-      if (raced && raced.length > 0) {
-        return { conversation: raced[0], created: false }
+        .limit(200)
+      const match = (raced ?? []).find((row: { line_id?: unknown }) =>
+        matchesLine(row),
+      )
+      if (match) {
+        return { conversation: match, created: false }
       }
     }
     console.error('Error creating conversation:', createError)

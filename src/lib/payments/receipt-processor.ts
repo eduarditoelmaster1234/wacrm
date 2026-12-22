@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import {
   downloadMedia,
   getMediaUrl,
@@ -738,12 +739,13 @@ async function loadReceiptFileForJob(
     )
   }
 
-  const { data: waConfig, error: waErr } = await db
-    .from('whatsapp_config')
-    .select('access_token')
-    .eq('account_id', accountId)
-    .maybeSingle()
-  if (waErr || !waConfig?.access_token) {
+  const waConfig = await resolveAccountLine<{ access_token?: string | null }>(
+    db,
+    accountId,
+    null,
+    'id, access_token, status, is_archived, created_at',
+  )
+  if (!waConfig?.access_token) {
     throw new PaymentProcessingError(
       'whatsapp_config_missing',
       'No se encontró la configuración de WhatsApp de la cuenta.',
@@ -1105,11 +1107,15 @@ async function sendClaimedReceiptCapi(
       )
     }
 
-    const { data: waConfig } = await db
-      .from('whatsapp_config')
-      .select('waba_id, phone_number_id')
-      .eq('account_id', receipt.account_id)
-      .maybeSingle()
+    const waConfig = await resolveAccountLine<{
+      waba_id?: string | null
+      phone_number_id?: string | null
+    }>(
+      db,
+      receipt.account_id,
+      null,
+      'id, waba_id, phone_number_id, status, is_archived, created_at',
+    )
     const { data: contact } = await db
       .from('contacts')
       .select('phone, referral_source')

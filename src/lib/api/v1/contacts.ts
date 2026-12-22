@@ -8,6 +8,7 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials';
 
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
 import { resolveImportTagIds } from '@/lib/contacts/resolve-import-tags';
@@ -79,11 +80,10 @@ export async function resolveAuditUserId(
   db: SupabaseClient,
   accountId: string
 ): Promise<string> {
-  const { data: config } = await db
-    .from('whatsapp_config')
-    .select('user_id')
-    .eq('account_id', accountId)
-    .maybeSingle();
+  const config = await resolveAccountLine<{
+    id: string;
+    user_id?: string | null;
+  }>(db, accountId, null, 'id, user_id, status, is_archived, created_at');
   const configOwner = config?.user_id as string | undefined;
   if (configOwner) return configOwner;
 

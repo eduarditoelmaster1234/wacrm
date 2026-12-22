@@ -1070,14 +1070,17 @@ async function resolveConversationId(args: ExecuteArgs): Promise<string> {
     .select('id')
     .eq('account_id', args.automation.account_id)
     .eq('contact_id', args.contactId)
-    .maybeSingle()
+    .order('last_message_at', { ascending: false })
+    .limit(1)
   if (error) throw new Error(getT('LibErrors.send')('conversationLookupFailed', { message: error.message }))
-  if (!data?.id) {
+  const rows = Array.isArray(data) ? data : data ? [data] : []
+  const conversation = rows[0] as { id?: string } | undefined
+  if (!conversation?.id) {
     throw new Error(
       tErr(args.triggerEvent === 'tag_added' ? 'tagAddedNoConversation' : 'noConversation'),
     )
   }
-  return data.id as string
+  return conversation.id
 }
 
 /** Letter, digit or underscore in any script — the "inside a word" test. */

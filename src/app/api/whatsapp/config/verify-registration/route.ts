@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser, resolveProfileAccountId } from '@/lib/auth/session-user'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import {
   getSubscribedApps,
   verifyPhoneNumber,
@@ -50,11 +51,14 @@ export async function GET() {
     })
   }
 
-  const { data: config } = await supabase
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .maybeSingle()
+  const config = await resolveAccountLine<{
+    phone_number_id: string
+    waba_id?: string | null
+    access_token: string
+    registered_at?: string | null
+    subscribed_apps_at?: string | null
+    last_registration_error?: string | null
+  }>(supabase, accountId)
 
   if (!config) {
     return NextResponse.json({

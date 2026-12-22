@@ -11,6 +11,10 @@ import {
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
+  resolveAccountLine,
+  resolveConversationLineId,
+} from '@/lib/whatsapp/line-credentials'
+import {
   persistBotMessage,
   resolveEngineRecipient,
   sendWithPhoneVariants,
@@ -32,18 +36,25 @@ const t = getT('LibErrors')
 export async function loadAccountMetaCredentials(
   db: ReturnType<typeof supabaseAdmin>,
   accountId: string,
-): Promise<{ phoneNumberId: string; accessToken: string }> {
-  const { data: config, error: configErr } = await db
-    .from('whatsapp_config')
-    .select('phone_number_id, access_token')
-    .eq('account_id', accountId)
-    .single()
-  if (configErr || !config) {
+  preferredLineId?: string | null,
+): Promise<{ lineId: string; phoneNumberId: string; accessToken: string }> {
+  const line = await resolveAccountLine<{
+    id: string
+    phone_number_id: string
+    access_token: string
+  }>(
+    db,
+    accountId,
+    preferredLineId,
+    'id, phone_number_id, access_token, status, is_archived, created_at',
+  )
+  if (!line || !line.phone_number_id || !line.access_token) {
     throw new Error(t('send.notConfigured'))
   }
   return {
-    phoneNumberId: config.phone_number_id,
-    accessToken: decrypt(config.access_token),
+    lineId: line.id,
+    phoneNumberId: line.phone_number_id,
+    accessToken: decrypt(line.access_token),
   }
 }
 
@@ -69,7 +80,14 @@ async function engineSendBase(
 
   const recipient = await resolveEngineRecipient(db, args)
 
-  const creds = await loadAccountMetaCredentials(db, args.accountId)
+  const lineId = await resolveConversationLineId(
+    db,
+    args.accountId,
+    args.conversationId,
+  )
+  const creds = lineId
+    ? await loadAccountMetaCredentials(db, args.accountId, lineId)
+    : await loadAccountMetaCredentials(db, args.accountId)
 
   const waMessageId = await sendWithPhoneVariants(
     db,
@@ -83,6 +101,7 @@ async function engineSendBase(
   await persistBotMessage(db, {
     accountId: args.accountId,
     conversationId: args.conversationId,
+    lineId: (creds as { lineId?: string }).lineId ?? null,
     ...message(waMessageId),
   })
 

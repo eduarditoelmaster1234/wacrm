@@ -26,6 +26,7 @@ import {
   phoneNumberBelongsToWaba,
 } from '@/lib/whatsapp/waba-pairing'
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials'
 import { resolveVerifyTokenForSave } from '@/lib/whatsapp/verify-token'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
@@ -99,19 +100,17 @@ export async function GET() {
       )
     }
 
-    const { data: config, error: configError } = await supabase
-      .from('whatsapp_config')
-      .select('phone_number_id, waba_id, access_token, status')
-      .eq('account_id', accountId)
-      .maybeSingle()
-
-    if (configError) {
-      console.error('Error fetching whatsapp_config:', configError)
-      return NextResponse.json(
-        { connected: false, reason: 'db_error', message: t('whatsappConfig.fetchFailed') },
-        { status: 200 }
-      )
-    }
+    const config = await resolveAccountLine<{
+      phone_number_id: string
+      waba_id?: string | null
+      access_token: string
+      status?: string | null
+    }>(
+      supabase,
+      accountId,
+      null,
+      'id, phone_number_id, waba_id, access_token, status, is_archived, created_at',
+    )
 
     if (!config) {
       return NextResponse.json(
@@ -357,11 +356,17 @@ export async function POST(request: Request) {
     // around), and we need the stored verify_token — the settings form
     // never shows it, so a save that leaves the field blank must keep it
     // rather than null it out.
-    const { data: existing } = await supabase
-      .from('whatsapp_config')
-      .select('id, registered_at, phone_number_id, verify_token')
-      .eq('account_id', accountId)
-      .maybeSingle()
+    const existing = await resolveAccountLine<{
+      id: string
+      registered_at?: string | null
+      phone_number_id?: string | null
+      verify_token?: string | null
+    }>(
+      supabase,
+      accountId,
+      null,
+      'id, registered_at, phone_number_id, verify_token, status, is_archived, created_at',
+    )
 
     // Encrypt sensitive tokens before storing
     let encryptedAccessToken: string
@@ -395,7 +400,9 @@ export async function POST(request: Request) {
     // when the same number is already registered and no PIN was
     // supplied — re-registering an already-active number with a
     // stale PIN would actually fail and undo the active subscription.
-    let registeredAt: string | null = sameNumber ? existing.registered_at : null
+    let registeredAt: string | null = sameNumber
+      ? existing?.registered_at ?? null
+      : null
     let registrationError: string | null = null
     let registrationMeta: ReturnType<typeof metaErrorPayload> | null = null
     // True when registration was deliberately skipped because no PIN
@@ -481,6 +488,7 @@ export async function POST(request: Request) {
       const { error: updateError } = await supabaseAdmin()
         .from('whatsapp_config')
         .update(baseRow)
+        .eq('id', existing.id)
         .eq('account_id', accountId)
 
       if (updateError) {
@@ -558,9 +566,23 @@ export async function DELETE() {
   try {
     const { supabase, accountId } = await requireRole('admin')
 
+    // Legacy settings reset targets the default line only so other lines
+    // in a multi-line account are never wiped by accident.
+    const existing = await resolveAccountLine<{ id: string }>(
+      supabase,
+      accountId,
+      null,
+      'id, status, is_archived, created_at',
+    )
+
+    if (!existing) {
+      return NextResponse.json({ success: true })
+    }
+
     const { error: deleteError } = await supabase
       .from('whatsapp_config')
       .delete()
+      .eq('id', existing.id)
       .eq('account_id', accountId)
 
     if (deleteError) {

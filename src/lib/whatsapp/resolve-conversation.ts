@@ -23,6 +23,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { SendMessageError } from '@/lib/whatsapp/send-message';
+import { resolveAccountLine } from '@/lib/whatsapp/line-credentials';
 import { resolveAuditUserId, ContactError } from '@/lib/api/v1/contacts';
 
 export interface ResolvedConversation {
@@ -58,19 +59,22 @@ export async function resolveConversationByPhone(
   }
 
   // Fail fast (and create nothing) when the account has no WhatsApp
-  // connected — the same error the send would raise anyway.
-  const { data: config } = await db
-    .from('whatsapp_config')
-    .select('id')
-    .eq('account_id', accountId)
-    .maybeSingle();
-  if (!config) {
+  // connected — the same error the send would raise anyway. The default
+  // line owns newly-created public-API conversations.
+  const line = await resolveAccountLine<{ id?: string; user_id?: string }>(
+    db,
+    accountId,
+    null,
+    'id, user_id, status, is_archived, created_at'
+  );
+  if (!line) {
     throw new SendMessageError(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
     );
   }
+  const lineId = typeof line.id === 'string' ? line.id : null;
 
   // Audit user for created rows = the single account-wide default used
   // by every public-API write (see resolveAuditUserId), so a contact
@@ -144,7 +148,8 @@ export async function resolveConversationByPhone(
     db,
     accountId,
     contactId,
-    ownerUserId
+    ownerUserId,
+    lineId
   );
 
   return {
@@ -165,23 +170,30 @@ async function findOrCreateConversationRow(
   db: SupabaseClient,
   accountId: string,
   contactId: string,
-  ownerUserId: string
+  ownerUserId: string,
+  lineId: string | null
 ): Promise<{ id: string; created: boolean }> {
-  const { data: existing, error: findErr } = await db
+  const matchesLine = (row: { line_id?: unknown }) =>
+    !('line_id' in row) || row.line_id === lineId;
+
+  const { data: existingRows, error: findErr } = await db
     .from('conversations')
-    .select('id')
+    .select('id, line_id')
     .eq('account_id', accountId)
     .eq('contact_id', contactId)
     .order('created_at', { ascending: true })
-    .limit(1);
+    .limit(100);
 
   if (findErr) {
     console.error('[resolve-conversation] conversation lookup error:', findErr);
     throw new SendMessageError('db_error', 'Failed to resolve conversation', 500);
   }
 
-  if (existing && existing.length > 0) {
-    return { id: existing[0].id, created: false };
+  const existing = (existingRows ?? []).find(
+    (row: { id: string; line_id?: unknown }) => matchesLine(row)
+  );
+  if (existing) {
+    return { id: existing.id, created: false };
   }
 
   const { data: newConv, error: convErr } = await db
@@ -190,6 +202,7 @@ async function findOrCreateConversationRow(
       account_id: accountId,
       user_id: ownerUserId,
       contact_id: contactId,
+      line_id: lineId,
     })
     .select('id')
     .single();
@@ -198,13 +211,16 @@ async function findOrCreateConversationRow(
     if (isUniqueViolation(convErr)) {
       const { data: raced } = await db
         .from('conversations')
-        .select('id')
+        .select('id, line_id')
         .eq('account_id', accountId)
         .eq('contact_id', contactId)
         .order('created_at', { ascending: true })
-        .limit(1);
-      if (raced && raced.length > 0) {
-        return { id: raced[0].id, created: false };
+        .limit(100);
+      const match = (raced ?? []).find(
+        (row: { id: string; line_id?: unknown }) => matchesLine(row)
+      );
+      if (match) {
+        return { id: match.id, created: false };
       }
     }
     console.error('[resolve-conversation] conversation create error:', convErr);

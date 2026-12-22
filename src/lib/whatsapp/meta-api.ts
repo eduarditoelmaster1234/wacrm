@@ -193,6 +193,112 @@ export async function checkAppSecretOwnsToken(args: {
   }
 }
 
+export interface MetaPhoneSyncInfo extends MetaPhoneInfo {
+  /** Meta phone-number connection status (CONNECTED, DISCONNECTED, PENDING…). */
+  status?: string
+  /** Display-name review status (APPROVED, PENDING_REVIEW, DECLINED…). */
+  name_status?: string
+  code_verification_status?: string
+  whatsapp_business_manager_messaging_limit?: string
+}
+
+/**
+ * Read the full phone-number snapshot used by the Lines screen.
+ *
+ * `name_status` is documented as beta and not available to every app, so
+ * the request degrades through progressively smaller field sets instead
+ * of failing the whole sync when that field is rejected. Authentication
+ * failures stop immediately (no pointless retries).
+ */
+export async function getPhoneNumberSyncInfo(
+  args: VerifyPhoneNumberArgs
+): Promise<MetaPhoneSyncInfo> {
+  const { phoneNumberId, accessToken } = args
+  const fieldSets = [
+    'id,display_phone_number,verified_name,quality_rating,status,name_status,code_verification_status,whatsapp_business_manager_messaging_limit',
+    'id,display_phone_number,verified_name,quality_rating,status,code_verification_status,whatsapp_business_manager_messaging_limit',
+    'id,display_phone_number,verified_name,quality_rating',
+  ]
+  let lastError: MetaApiError | null = null
+  for (const fields of fieldSets) {
+    const response = await fetch(
+      `${META_API_BASE}/${phoneNumberId}?fields=${encodeURIComponent(fields)}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    )
+    if (response.ok) {
+      return (await response.json()) as MetaPhoneSyncInfo
+    }
+    lastError = await readMetaError(response, `Meta API error: ${response.status}`)
+    if (response.status === 401 || response.status === 429 || response.status >= 500) {
+      break
+    }
+  }
+  throw lastError ?? new MetaApiError('Meta API error', { httpStatus: 502 })
+}
+
+/**
+ * Resolve a Business Portfolio name when a portfolio id is known (from
+ * Embedded Signup). Best-effort: missing permissions or an unknown
+ * business id simply leave the name unavailable.
+ */
+export async function getBusinessPortfolioName(args: {
+  businessId: string
+  accessToken: string
+}): Promise<string | null> {
+  try {
+    const response = await fetch(
+      `${META_API_BASE}/${args.businessId}?fields=id,name`,
+      {
+        headers: { Authorization: `Bearer ${args.accessToken}` },
+        signal: AbortSignal.timeout(10_000),
+      },
+    )
+    if (!response.ok) return null
+    const data = (await response.json()) as { name?: unknown }
+    return typeof data.name === 'string' && data.name.trim() ? data.name.trim() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Exchange the short-lived Embedded Signup authorization code for a
+ * business integration system user token.
+ * https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-customers-as-a-tech-provider
+ */
+export async function exchangeEmbeddedSignupCode(args: {
+  appId: string
+  appSecret: string
+  code: string
+}): Promise<{ accessToken: string; expiresIn: number | null }> {
+  const params = new URLSearchParams({
+    client_id: args.appId,
+    client_secret: args.appSecret,
+    code: args.code,
+  })
+  const response = await fetch(
+    `${META_API_BASE}/oauth/access_token?${params.toString()}`,
+    { method: 'GET' },
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Meta OAuth exchange failed: ${response.status}`)
+  }
+  const data = (await response.json()) as {
+    access_token?: unknown
+    expires_in?: unknown
+  }
+  if (typeof data.access_token !== 'string' || !data.access_token) {
+    throw new MetaApiError('Meta OAuth exchange returned no access token', {
+      httpStatus: 502,
+    })
+  }
+  const expiresIn = Number(data.expires_in)
+  return {
+    accessToken: data.access_token,
+    expiresIn: Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : null,
+  }
+}
+
 export async function getPhoneNumberHealth(
   args: VerifyPhoneNumberArgs
 ): Promise<MetaPhoneHealth> {
