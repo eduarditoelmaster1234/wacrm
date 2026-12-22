@@ -2319,60 +2319,6 @@
       "loadFailed": "구성을 불러오지 못했습니다.",
       "networkError": "서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도하세요.",
       "retry": "다시 시도",
-      "card1": {
-        "title": "영수증 리더",
-        "description": "고객이 보낸 영수증의 자동 처리를 제어합니다.",
-        "enabledLabel": "자동 처리",
-        "enabledHint": "일시 중지하면 새 영수증이 분석되거나 Meta로 전송되지 않습니다.",
-        "statusActive": "활성",
-        "statusPaused": "일시 중지",
-        "usageTitle": "월간 사용량",
-        "usageCount": "{used}/{limit}개 영수증 사용",
-        "usageReset": "{date}에 할당량이 갱신됩니다",
-        "progressLabel": "월간 영수증 할당량 사용량",
-        "byokTitle": "자체 API 키(BYOK)",
-        "byokDescription": "자체 AI API 키를 사용하면 플랫폼의 월간 할당량을 소모하지 않습니다."
-      },
-      "card2": {
-        "title": "AI 제공업체",
-        "description": "고객이 보낸 이미지와 문서를 분석할 모델을 선택하세요.",
-        "providerGroupLabel": "AI 제공업체",
-        "providers": {
-          "platform_default": {
-            "name": "플랫폼 기본값",
-            "description": "플랫폼에서 사용 가능한 제공업체와 마스터 키를 사용합니다. 월간 할당량을 소모합니다."
-          },
-          "gemini": {
-            "name": "Google Gemini",
-            "description": "일반 영수증과 PDF를 위한 빠른 멀티모달 판독."
-          },
-          "anthropic": {
-            "name": "Anthropic Claude",
-            "description": "복잡하거나 품질이 낮은 영수증을 위한 신중한 판독."
-          },
-          "openai": {
-            "name": "OpenAI",
-            "description": "영수증 이미지와 PDF를 위한 멀티모달 비전 모델."
-          }
-        },
-        "modelLabel": "AI 모델",
-        "modelPlaceholder": "기본값: {model}",
-        "modelPlaceholderPlatform": "자동(플랫폼 기본값)",
-        "modelHint": "비워 두면 제공업체 기본 모델을 사용합니다. 다른 호환 모델을 직접 입력할 수도 있습니다.",
-        "modelHintPlatform": "비워 두면 플랫폼이 선택합니다. 특정 모델을 입력할 수도 있습니다.",
-        "suggestionsLabel": "추천 모델",
-        "byokLabel": "자체 API 키(BYOK)",
-        "byokHint": "키는 암호화되어 저장되며 저장 후 다시 표시되지 않습니다.",
-        "byokQuotaHint": "자체 키를 사용하면 플랫폼 할당량을 소모하지 않습니다.",
-        "byokPlaceholder": "API 키를 입력하세요",
-        "byokReplacePlaceholder": "현재 키를 교체할 새 키를 입력하세요",
-        "byokConfigured": "설정됨",
-        "byokNotConfigured": "설정 안 됨",
-        "byokWillReplace": "저장 시 교체됩니다",
-        "byokWillClear": "저장 시 삭제됩니다",
-        "byokRemove": "키 삭제",
-        "byokUndoRemove": "실행 취소"
-      },
       "card3": {
         "title": "Meta 연결",
         "description": "세 단계에 따라 Pixel과 Conversions API를 연결하세요. 승인된 구매만 Meta로 전송됩니다.",
@@ -2409,11 +2355,6 @@
         "testNeedsSavedCredentials": "테스트하기 전에 Pixel ID와 액세스 토큰을 저장하세요.",
         "testSavedHint": "새 구성을 테스트하려면 변경 사항을 저장하세요. 테스트는 저장된 설정을 사용합니다.",
         "enableRequiresCredentials": "통합을 활성화하려면 Dataset ID와 액세스 토큰을 구성하세요.",
-        "embeddedTitle": "Meta Embedded Signup",
-        "embeddedBadge": "예정",
-        "embeddedDescription": "이 공간은 공식 Meta Embedded Signup 흐름을 위해 준비되어 있습니다. 지금은 위의 Pixel ID와 액세스 토큰으로 수동 연결하세요.",
-        "signupFutureTitle": "자동 연결",
-        "signupFutureDescription": "곧 자격 증명을 복사하지 않고도 이곳에서 Meta Business 계정을 연결할 수 있습니다.",
         "steps": {
           "pixelTitle": "Meta Pixel 연결",
           "pixelDescription": "Meta Pixel ID를 입력하세요. 전환을 수신하는 데이터셋의 숫자 식별자입니다.",
@@ -2661,17 +2602,13 @@
       "usageCount": "{limit}개 중 {used}개 영수증 처리됨",
       "usageReset": "{date}에 할당량이 갱신됩니다",
       "progressLabel": "월간 영수증 할당량 사용량",
-      "byokNote": "자체 API Key 또는 플랫폼에 포함된 모델을 사용할 수 있습니다."
+      "aiRequired": "리더를 활성화하기 전에 제공업체를 선택하고 API Key를 구성하세요."
     },
     "providerCard": {
       "title": "AI 제공업체",
-      "description": "영수증을 분석할 인공지능 서비스를 선택하세요.",
+      "description": "자체 API Key로 영수증을 분석할 AI 제공업체를 선택하세요.",
       "groupLabel": "AI 제공업체",
       "options": {
-        "platform_default": {
-          "name": "플랫폼 모델",
-          "description": "플랫폼에 포함된 모델을 사용합니다. 플랜에 포함된 할당량을 소모합니다."
-        },
         "gemini": {
           "name": "Google Gemini",
           "description": "자체 Google Gemini API key로 영수증을 분석합니다."
@@ -2685,7 +2622,7 @@
           "description": "자체 OpenAI API key로 영수증을 분석합니다."
         }
       },
-      "choiceHint": "자체 API Key 또는 플랫폼에 포함된 모델을 사용할 수 있습니다."
+      "choiceHint": "리더는 자체 Gemini, Anthropic 또는 OpenAI API Key를 사용합니다. 각 계정은 자체 자격 증명으로 영수증을 처리합니다."
     },
     "modelCard": {
       "title": "판독 모델",
@@ -2693,9 +2630,7 @@
       "providerLabel": "선택한 제공업체",
       "modelLabel": "모델",
       "placeholderDefault": "기본값: {model}",
-      "placeholderPlatform": "자동(플랫폼 제공업체)",
       "hintDefault": "비워 두면 제공업체의 기본 모델을 사용합니다. 다른 호환 모델 식별자를 입력할 수도 있습니다.",
-      "hintPlatform": "WACRM 플랫폼이 기본 모델을 선택합니다. 특정 모델이 필요하면 호환되는 식별자를 입력할 수 있습니다.",
       "suggestionsLabel": "추천",
       "customNotice": "사용자 지정 모델 식별자를 사용 중입니다. 제공업체를 변경해도 유지됩니다."
     },
@@ -2717,12 +2652,10 @@
       "encryptionNote": "키는 암호화되어 저장되며 영수증 분석에만 사용됩니다. 저장 후 다시 표시되지 않습니다.",
       "willReplaceOnSave": "구성을 저장하면 키가 교체됩니다.",
       "willDeleteOnSave": "구성을 저장하면 키가 삭제됩니다.",
-      "platformNote": "WACRM 플랫폼은 플랫폼에 구성된 자격 증명을 사용합니다. 이 제공업체에서는 자체 API key가 필요하지 않습니다.",
-      "platformStoredKeyWarning": "저장된 API key가 있지만 WACRM 플랫폼에서는 사용되지 않습니다. 자동으로 삭제되지 않으므로 플랫폼 자격 증명을 사용하려면 명시적으로 삭제하세요.",
       "providerChangeHint": "제공업체를 변경했습니다. 저장된 키를 교체하려면 새 제공업체의 API key를 입력하세요.",
       "delete": "API key 삭제",
       "deleteTitle": "API key 삭제",
-      "deleteDescription": "구성을 저장하면 API key가 삭제되고 영수증 리더가 더 이상 사용하지 않습니다. 이 작업은 되돌릴 수 없습니다.",
+      "deleteDescription": "저장 시 API key가 제거되며 리더가 활성이었다면 일시 중지됩니다. 이 작업은 되돌릴 수 없습니다.",
       "cancel": "취소",
       "deleteConfirm": "API key 삭제",
       "undoDelete": "실행 취소"
@@ -2743,12 +2676,12 @@
     "errors": {
       "apiKeyRequired": "선택한 제공업체의 API key를 입력하세요.",
       "apiKeyRequiredForProviderChange": "제공업체를 변경했습니다. 새 제공업체의 API key를 입력하세요.",
-      "storedKeyMustBeRemovedForPlatform": "WACRM 플랫폼 제공업체를 사용하기 전에 저장된 API key를 명시적으로 삭제하세요."
+      "providerRequired": "AI 제공업체를 선택하세요(Gemini, Anthropic 또는 OpenAI)."
     },
     "setup": {
       "title": "제공업체 및 모델",
-      "description": "영수증을 읽는 방식을 선택하세요. 선택한 제공업체에 필요한 항목만 표시됩니다.",
-      "platformReady": "플랫폼 모델이 준비되어 있습니다. API key나 추가 설정이 필요하지 않습니다."
+      "description": "제공업체를 선택하고 영수증을 분석할 자체 API Key를 입력하세요.",
+      "selectProviderNotice": "Gemini, Anthropic 또는 OpenAI를 선택하고 리더를 구성할 API Key를 입력하세요."
     }
   },
   "Interactive": {

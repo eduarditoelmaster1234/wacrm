@@ -54,7 +54,6 @@ import { RadioGroup } from '@/components/ui/radio-group';
 import { RadioOptionCard } from '@/components/ui/radio-option-card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/dashboard/skeleton';
-import { MetaEmbeddedSignupSlot } from '@/components/payments/meta-embedded-signup-slot';
 import type {
   CapiConfig,
   CapiConfigUpdatePayload,
@@ -1001,10 +1000,6 @@ export function PaymentsSettings() {
                 </details>
               </div>
             </SetupStep>
-
-            <Separator className="my-4" />
-
-            <MetaEmbeddedSignupSlot />
           </CardContent>
         </Card>
 

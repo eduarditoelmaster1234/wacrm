@@ -460,7 +460,7 @@ export async function processReceiptFile(
       )
     }
 
-    // 5. Resolve provider/model/key (BYOK vs platform master key).
+    // 5. Resolve provider/model/key (the account's own API key is required).
     let resolvedAi
     try {
       resolvedAi = resolveReceiptAiConfig(config)
@@ -475,9 +475,9 @@ export async function processReceiptFile(
       )
     }
 
-    // 6. Reserve platform quota atomically BEFORE the provider call.
-    // BYOK never consumes platform quota.
-    if (!resolvedAi.isByok) {
+    // 6. Reserve the monthly receipt quota atomically BEFORE the provider
+    // call. The limit applies to every account, including BYOK.
+    {
       const quota = await reserveReceiptQuota(db, args.accountId)
       if (!quota.reserved) {
         const code =
@@ -586,7 +586,6 @@ export async function processReceiptFile(
       .select('*')
       .single()
 
-    let finalReceipt: PaymentReceiptRow
     if (updateErr || !updated) {
       if (updateErr && isUniqueViolation(updateErr) && extraction.operationId) {
         const { data: conflictRows } = await db
@@ -634,7 +633,7 @@ export async function processReceiptFile(
         true,
       )
     }
-    finalReceipt = updated as PaymentReceiptRow
+    const finalReceipt = updated as PaymentReceiptRow
 
     // 10. Auto-approved -> attempt CAPI send now; persistent outbox
     // state (capi_next_attempt_at) guarantees recovery if this is

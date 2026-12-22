@@ -16,9 +16,6 @@ import {
 import { Skeleton } from '@/components/dashboard/skeleton';
 import { PaymentsFailureAlert } from '@/components/payments/payments-failure-alert';
 import { unexpectedPaymentsFailure } from '@/lib/payments-ui/api-error';
-import {
-  isExplicitAiProvider,
-} from '@/lib/payments-ui/receipt-ai-meta';
 import { cn } from '@/lib/utils';
 
 import { ApiKeyCard } from './api-key-card';
@@ -141,8 +138,6 @@ export function ReceiptAiConfigView() {
   }
 
   const { config, draft } = state;
-  const explicit = isExplicitAiProvider(draft.aiProvider);
-  const showKeyCard = explicit || config.hasAiApiKey;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
@@ -171,7 +166,7 @@ export function ReceiptAiConfigView() {
               {t('providerCard.choiceHint')}
             </p>
 
-            {explicit ? (
+            {draft.aiProvider ? (
               <div className="border-border/60 flex flex-col gap-5 border-t pt-4">
                 <ModelConfigCard
                   provider={draft.aiProvider}
@@ -179,22 +174,6 @@ export function ReceiptAiConfigView() {
                   onChange={state.setModel}
                   disabled={state.saving}
                 />
-                {showKeyCard ? (
-                  <ApiKeyCard
-                    provider={draft.aiProvider}
-                    savedProvider={config.ai_provider}
-                    hasStoredKey={config.hasAiApiKey}
-                    apiKeyInput={state.apiKeyInput}
-                    clearPending={state.clearAiApiKey}
-                    onApiKeyChange={state.setApiKeyInput}
-                    onConfirmClear={state.confirmClearApiKey}
-                    onUndoClear={state.undoClearApiKey}
-                    disabled={state.saving}
-                  />
-                ) : null}
-              </div>
-            ) : showKeyCard ? (
-              <div className="border-border/60 border-t pt-4">
                 <ApiKeyCard
                   provider={draft.aiProvider}
                   savedProvider={config.ai_provider}
@@ -208,8 +187,8 @@ export function ReceiptAiConfigView() {
                 />
               </div>
             ) : (
-              <p className="text-status-good flex items-start gap-2 rounded-lg border border-status-good/25 bg-status-good/10 px-3 py-2 text-xs leading-relaxed">
-                {t('setup.platformReady')}
+              <p className="border-status-warning/25 bg-status-warning/10 text-status-warning rounded-lg border px-3 py-2 text-xs leading-relaxed">
+                {t('setup.selectProviderNotice')}
               </p>
             )}
           </CardContent>

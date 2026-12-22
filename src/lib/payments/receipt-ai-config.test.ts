@@ -8,14 +8,11 @@ import { encrypt } from '@/lib/whatsapp/encryption'
 describe('resolveReceiptAiConfig', () => {
   it('uses decrypted BYOK with explicit provider and marks isByok', () => {
     const encrypted = encrypt('sk-account-own-key')
-    const resolved = resolveReceiptAiConfig(
-      {
-        ai_provider: 'openai',
-        ai_model: 'custom-model',
-        ai_api_key_encrypted: encrypted,
-      },
-      { env: { OPENAI_API_KEY: 'platform-key' } },
-    )
+    const resolved = resolveReceiptAiConfig({
+      ai_provider: 'openai',
+      ai_model: 'custom-model',
+      ai_api_key_encrypted: encrypted,
+    })
     expect(resolved).toEqual({
       provider: 'openai',
       model: 'custom-model',
@@ -25,89 +22,65 @@ describe('resolveReceiptAiConfig', () => {
   })
 
   it('uses the provider default model when ai_model is absent', () => {
-    const resolved = resolveReceiptAiConfig(
-      {
-        ai_provider: 'anthropic',
-        ai_model: null,
-        ai_api_key_encrypted: encrypt('byok-key'),
-      },
-      { env: {} },
-    )
+    const resolved = resolveReceiptAiConfig({
+      ai_provider: 'anthropic',
+      ai_model: null,
+      ai_api_key_encrypted: encrypt('byok-key'),
+    })
     expect(resolved.model).toBe(DEFAULT_RECEIPT_AI_MODELS.anthropic)
   })
 
-  it('rejects BYOK with platform_default as ambiguous', () => {
+  it('rejects the removed platform_default provider even if it has a stored key', () => {
     expect(() =>
-      resolveReceiptAiConfig(
-        {
-          ai_provider: 'platform_default',
-          ai_model: null,
-          ai_api_key_encrypted: encrypt('byok-key'),
-        },
-        { env: { GEMINI_API_KEY: 'master' } },
-      ),
-    ).toThrowError(/proveedor explícito/i)
+      resolveReceiptAiConfig({
+        ai_provider: 'platform_default',
+        ai_model: null,
+        ai_api_key_encrypted: encrypt('byok-key'),
+      }),
+    ).toThrowError(/proveedor de IA/i)
+  })
+
+  it('rejects missing provider or missing API key without env fallback', () => {
+    expect(() =>
+      resolveReceiptAiConfig({
+        ai_provider: 'openai',
+        ai_model: null,
+        ai_api_key_encrypted: null,
+      }),
+    ).toThrowError(/API Key/i)
+    expect(() =>
+      resolveReceiptAiConfig({
+        ai_provider: null,
+        ai_model: null,
+        ai_api_key_encrypted: encrypt('byok-key'),
+      }),
+    ).toThrowError(/proveedor de IA/i)
   })
 
   it('maps decrypt failure to a controlled invalid_key error', () => {
     expect(() =>
-      resolveReceiptAiConfig(
-        {
-          ai_provider: 'gemini',
-          ai_model: null,
-          ai_api_key_encrypted: 'not-a-valid-ciphertext',
-        },
-        { env: {} },
-      ),
+      resolveReceiptAiConfig({
+        ai_provider: 'gemini',
+        ai_model: null,
+        ai_api_key_encrypted: 'not-a-valid-ciphertext',
+      }),
     ).toThrowError(/descifrar/i)
   })
 
-  it('picks the first platform provider with a master key for platform_default', () => {
+  it('allows an injected decrypt function for tests', () => {
     const resolved = resolveReceiptAiConfig(
       {
-        ai_provider: 'platform_default',
+        ai_provider: 'gemini',
         ai_model: null,
-        ai_api_key_encrypted: null,
+        ai_api_key_encrypted: 'cipher',
       },
-      {
-        env: {
-          GEMINI_API_KEY: '',
-          ANTHROPIC_API_KEY: 'anthropic-master',
-          OPENAI_API_KEY: 'openai-master',
-        },
-      },
+      { decryptFn: () => '  gemini-key  ' },
     )
     expect(resolved).toMatchObject({
-      provider: 'anthropic',
-      apiKey: 'anthropic-master',
-      isByok: false,
-      model: DEFAULT_RECEIPT_AI_MODELS.anthropic,
+      provider: 'gemini',
+      model: DEFAULT_RECEIPT_AI_MODELS.gemini,
+      apiKey: 'gemini-key',
+      isByok: true,
     })
-  })
-
-  it('returns provider_not_configured when the selected master key is missing', () => {
-    expect(() =>
-      resolveReceiptAiConfig(
-        {
-          ai_provider: 'openai',
-          ai_model: null,
-          ai_api_key_encrypted: null,
-        },
-        { env: { GEMINI_API_KEY: 'gemini-master' } },
-      ),
-    ).toThrowError(/OPENAI_API_KEY/)
-  })
-
-  it('returns provider_not_configured when no platform key exists', () => {
-    expect(() =>
-      resolveReceiptAiConfig(
-        {
-          ai_provider: 'platform_default',
-          ai_model: null,
-          ai_api_key_encrypted: null,
-        },
-        { env: {} },
-      ),
-    ).toThrowError(/No hay proveedor/i)
   })
 })

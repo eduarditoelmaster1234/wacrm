@@ -9,7 +9,6 @@ import {
   KeyRound,
   PencilLine,
   RotateCcw,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -29,7 +28,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ConfigAiProvider } from '@/lib/payments/types';
-import { isExplicitAiProvider } from '@/lib/payments-ui/receipt-ai-meta';
 
 type ApiKeyState = 'none' | 'configured' | 'replacing' | 'new' | 'deleting';
 
@@ -45,7 +43,7 @@ export function ApiKeyCard({
   disabled,
 }: {
   provider: ConfigAiProvider;
-  savedProvider: ConfigAiProvider;
+  savedProvider: ConfigAiProvider | null;
   hasStoredKey: boolean;
   apiKeyInput: string;
   clearPending: boolean;
@@ -59,14 +57,13 @@ export function ApiKeyCard({
   const [showKey, setShowKey] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const platform = !isExplicitAiProvider(provider);
   const providerName = tProvider(`options.${provider}.name`);
   const newKeyPresent = apiKeyInput.trim().length > 0;
   const providerChanged = savedProvider !== provider;
 
   const state: ApiKeyState = clearPending
     ? 'deleting'
-    : !platform && newKeyPresent
+    : newKeyPresent
       ? hasStoredKey
         ? 'replacing'
         : 'new'
@@ -125,51 +122,7 @@ export function ApiKeyCard({
         </div>
 
         <div className="flex flex-col gap-3">
-          {platform ? (
-            <>
-              <p className="border-border/70 bg-card-2/30 text-muted-foreground flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed">
-                <ShieldCheck
-                  aria-hidden
-                  className="text-brand-cyan mt-0.5 size-3.5 shrink-0"
-                />
-                <span>{t('platformNote')}</span>
-              </p>
-
-              {hasStoredKey ? (
-                clearPending ? (
-                  <div className="border-status-warning/30 bg-status-warning/10 text-status-warning flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
-                    <span>{t('willDeleteOnSave')}</span>
-                    <button
-                      type="button"
-                      onClick={onUndoClear}
-                      disabled={disabled}
-                      className="hover:bg-status-warning/15 focus-visible:ring-status-warning inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
-                    >
-                      <RotateCcw aria-hidden className="size-3" />
-                      {t('undoDelete')}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="border-status-warning/30 bg-status-warning/10 text-status-warning flex flex-col gap-2 rounded-lg border px-3 py-2.5 text-xs leading-relaxed">
-                    <span>{t('platformStoredKeyWarning')}</span>
-                    <div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setConfirmOpen(true)}
-                        disabled={disabled}
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 aria-hidden className="size-3.5" />
-                        {t('delete')}
-                      </Button>
-                    </div>
-                  </div>
-                )
-              ) : null}
-            </>
-          ) : clearPending ? (
+          {clearPending ? (
             <div className="border-status-warning/30 bg-status-warning/10 text-status-warning flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
               <span>{t('willDeleteOnSave')}</span>
               <button

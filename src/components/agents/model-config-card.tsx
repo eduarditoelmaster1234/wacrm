@@ -11,7 +11,6 @@ import type { ConfigAiProvider } from '@/lib/payments/types';
 import {
   RECEIPT_AI_DEFAULT_MODELS,
   isCustomAiModel,
-  isExplicitAiProvider,
   suggestedModelsForProvider,
 } from '@/lib/payments-ui/receipt-ai-meta';
 
@@ -28,15 +27,12 @@ export function ModelConfigCard({
 }) {
   const t = useTranslations('Agents.modelCard');
   const tProvider = useTranslations('Agents.providerCard');
-  const explicit = isExplicitAiProvider(provider);
   const suggestions = suggestedModelsForProvider(provider);
   const custom = isCustomAiModel(model);
   const providerName = tProvider(`options.${provider}.name`);
-  const placeholder = explicit
-    ? t('placeholderDefault', {
-        model: RECEIPT_AI_DEFAULT_MODELS[provider] ?? '',
-      })
-    : t('placeholderPlatform');
+  const placeholder = t('placeholderDefault', {
+    model: RECEIPT_AI_DEFAULT_MODELS[provider],
+  });
 
   return (
     <div className="flex flex-col gap-3">
@@ -66,7 +62,7 @@ export function ModelConfigCard({
           id="reader-ai-model-hint"
           className="text-muted-foreground text-xs leading-relaxed"
         >
-          {explicit ? t('hintDefault') : t('hintPlatform')}
+          {t('hintDefault')}
         </p>
       </div>
 

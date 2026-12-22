@@ -2319,60 +2319,6 @@
       "loadFailed": "Could not load the configuration.",
       "networkError": "Could not reach the server. Check your connection and try again.",
       "retry": "Try again",
-      "card1": {
-        "title": "Receipt reader",
-        "description": "Control the automatic processing of the receipts your customers send.",
-        "enabledLabel": "Automatic processing",
-        "enabledHint": "When paused, new receipts are not analyzed or sent to Meta.",
-        "statusActive": "Active",
-        "statusPaused": "Paused",
-        "usageTitle": "Monthly usage",
-        "usageCount": "{used} of {limit} receipts used",
-        "usageReset": "Quota resets on {date}",
-        "progressLabel": "Monthly receipt quota usage",
-        "byokTitle": "Own API key (BYOK)",
-        "byokDescription": "Using your own AI API key avoids consuming the platform monthly quota."
-      },
-      "card2": {
-        "title": "AI provider",
-        "description": "Choose the model that will analyze the images and documents your customers send.",
-        "providerGroupLabel": "AI provider",
-        "providers": {
-          "platform_default": {
-            "name": "Platform default",
-            "description": "Uses the platform's available provider and master key. Consumes the monthly quota."
-          },
-          "gemini": {
-            "name": "Google Gemini",
-            "description": "Fast multimodal reading for standard receipts and PDFs."
-          },
-          "anthropic": {
-            "name": "Anthropic Claude",
-            "description": "Careful reading for complex or low-quality receipts."
-          },
-          "openai": {
-            "name": "OpenAI",
-            "description": "Multimodal vision models for receipt images and PDFs."
-          }
-        },
-        "modelLabel": "AI model",
-        "modelPlaceholder": "Default: {model}",
-        "modelPlaceholderPlatform": "Automatic (platform default)",
-        "modelHint": "Leave blank to use the provider default. You can type another compatible model.",
-        "modelHintPlatform": "Leave blank to let the platform choose. You can type a specific model.",
-        "suggestionsLabel": "Suggested models",
-        "byokLabel": "Own API key (BYOK)",
-        "byokHint": "Your key is stored encrypted and is never shown again after saving.",
-        "byokQuotaHint": "Using your own key avoids consuming the platform quota.",
-        "byokPlaceholder": "Enter your API key",
-        "byokReplacePlaceholder": "Enter a new key to replace the current one",
-        "byokConfigured": "Configured",
-        "byokNotConfigured": "Not configured",
-        "byokWillReplace": "Will be replaced on save",
-        "byokWillClear": "Will be removed on save",
-        "byokRemove": "Remove key",
-        "byokUndoRemove": "Undo"
-      },
       "card3": {
         "title": "Meta connection",
         "description": "Follow the three steps to connect your Pixel and Conversions API. Only approved purchases are sent to Meta.",
@@ -2409,11 +2355,6 @@
         "testNeedsSavedCredentials": "Save the Pixel ID and access token before testing.",
         "testSavedHint": "Save your changes to test the new configuration. The test uses the saved setup.",
         "enableRequiresCredentials": "To enable the integration, configure a Dataset ID and access token.",
-        "embeddedTitle": "Meta Embedded Signup",
-        "embeddedBadge": "Upcoming",
-        "embeddedDescription": "This space is ready for the official Meta Embedded Signup flow. For now, connect manually with the Pixel ID and access token above.",
-        "signupFutureTitle": "Automatic connection",
-        "signupFutureDescription": "Soon you will be able to connect your Meta Business account from here without copying credentials.",
         "steps": {
           "pixelTitle": "Connect Meta Pixel",
           "pixelDescription": "Enter your Meta Pixel ID. It is the numeric identifier of the dataset that receives conversions.",
@@ -2661,17 +2602,13 @@
       "usageCount": "{used} of {limit} receipts processed",
       "usageReset": "Quota resets on {date}",
       "progressLabel": "Monthly receipt quota usage",
-      "byokNote": "You can use your own API Key or the model included in the platform."
+      "aiRequired": "Before enabling the reader, choose a provider and configure your API Key."
     },
     "providerCard": {
       "title": "AI provider",
-      "description": "Choose which artificial intelligence service you want to use to analyze receipts.",
+      "description": "Choose the AI provider to analyze receipts with your own API Key.",
       "groupLabel": "AI provider",
       "options": {
-        "platform_default": {
-          "name": "WACRM Platform",
-          "description": "Uses the master keys configured by the platform. Consumes the quota included in your plan."
-        },
         "gemini": {
           "name": "Google Gemini",
           "description": "Uses your own Google Gemini API key to analyze receipts."
@@ -2685,7 +2622,7 @@
           "description": "Uses your own OpenAI API key to analyze receipts."
         }
       },
-      "choiceHint": "You can use your own API Key or the model included in the platform."
+      "choiceHint": "The reader uses your own Gemini, Anthropic or OpenAI API Key. Each account processes receipts with its own credentials."
     },
     "modelCard": {
       "title": "Reading model",
@@ -2693,9 +2630,7 @@
       "providerLabel": "Selected provider",
       "modelLabel": "Model",
       "placeholderDefault": "Default: {model}",
-      "placeholderPlatform": "Automatic (platform provider)",
       "hintDefault": "Leave blank to use the provider's default model. You can type another compatible model identifier.",
-      "hintPlatform": "The WACRM platform selects its default model. You can enter a specific compatible identifier if you need one.",
       "suggestionsLabel": "Suggestions",
       "customNotice": "You are using a custom model identifier. It will be preserved when you switch providers."
     },
@@ -2717,12 +2652,10 @@
       "encryptionNote": "The key is stored encrypted and used exclusively to analyze receipts. It is never shown again after saving.",
       "willReplaceOnSave": "The key will be replaced when you save the configuration.",
       "willDeleteOnSave": "The key will be deleted when you save the configuration.",
-      "platformNote": "The WACRM Platform uses the credentials configured by the platform. You do not need your own API key with this provider.",
-      "platformStoredKeyWarning": "You have a saved API key that will not be used with the WACRM Platform. It is not deleted automatically: delete it explicitly to use the platform credentials.",
       "providerChangeHint": "You changed provider. Enter an API key for the new provider to replace the stored one.",
       "delete": "Delete API key",
       "deleteTitle": "Delete API key",
-      "deleteDescription": "The API key will be removed when you save the configuration and the receipt reader will stop using it. This action cannot be undone.",
+      "deleteDescription": "The API key will be removed when saving and the reader will pause if it was active. This action cannot be undone.",
       "cancel": "Cancel",
       "deleteConfirm": "Delete API key",
       "undoDelete": "Undo"
@@ -2743,12 +2676,12 @@
     "errors": {
       "apiKeyRequired": "Enter an API key for the selected provider.",
       "apiKeyRequiredForProviderChange": "You changed provider. Enter an API key for the new provider.",
-      "storedKeyMustBeRemovedForPlatform": "Delete your stored API key explicitly before using the WACRM Platform provider."
+      "providerRequired": "Choose an AI provider (Gemini, Anthropic or OpenAI)."
     },
     "setup": {
       "title": "Provider and model",
-      "description": "Choose how receipts will be read. You only see the fields needed for the selected provider.",
-      "platformReady": "The platform model is ready. No API key or extra setup is needed."
+      "description": "Choose the provider and enter your own API Key to analyze receipts.",
+      "selectProviderNotice": "Choose Gemini, Anthropic or OpenAI and enter your API Key to configure the reader."
     }
   },
   "Interactive": {

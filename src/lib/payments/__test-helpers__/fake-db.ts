@@ -5,6 +5,7 @@ import crypto from 'node:crypto'
 // modules use, including the unique constraints/leasing semantics that
 // matter for idempotency and concurrency tests.
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>
 
 interface Filter {
@@ -691,11 +692,11 @@ export function makeReceiptConfig(overrides: Row = {}): Row {
     allowed_aliases: [],
     max_receipt_age_hours: 24,
     min_confidence_score: 0.75,
-    ai_provider: 'platform_default',
+    ai_provider: 'openai',
     ai_model: null,
-    ai_api_key_encrypted: null,
+    ai_api_key_encrypted: 'seed-ai-key',
     plan_tier: 'free',
-    monthly_receipt_limit: 50,
+    monthly_receipt_limit: 5000,
     receipts_used_this_month: 0,
     quota_reset_at: null,
     created_at: nowIso(),

@@ -9,20 +9,8 @@ export const DEFAULT_RECEIPT_AI_MODELS: Record<ReceiptAiProvider, string> = {
   openai: 'gpt-6-luna',
 }
 
-export const PLATFORM_AI_KEY_ENV: Record<ReceiptAiProvider, string> = {
-  gemini: 'GEMINI_API_KEY',
-  anthropic: 'ANTHROPIC_API_KEY',
-  openai: 'OPENAI_API_KEY',
-}
-
-export const PLATFORM_PROVIDER_PRIORITY: readonly ReceiptAiProvider[] = [
-  'gemini',
-  'anthropic',
-  'openai',
-] as const
-
 export interface ReceiptAiConfigInput {
-  ai_provider: string
+  ai_provider: string | null
   ai_model: string | null
   ai_api_key_encrypted: string | null
 }
@@ -31,8 +19,8 @@ export interface ResolvedReceiptAiConfig {
   provider: ReceiptAiProvider
   model: string
   apiKey: string
-  /** True when the account supplied its own key; platform quota is NOT consumed. */
-  isByok: boolean
+  /** Kept for callers/tests: every resolved config uses the account's own key. */
+  isByok: true
 }
 
 export function isReceiptAiProvider(value: unknown): value is ReceiptAiProvider {
@@ -51,102 +39,58 @@ export function getReceiptAiTimeoutMs(env: EnvLike = process.env): number {
 /**
  * Resolve which provider/model/key to use for an account.
  *
- * - BYOK (`ai_api_key_encrypted` present) requires an explicit provider
- *   (gemini/anthropic/openai). The key is decrypted server-side and the
- *   platform quota is never touched.
- * - Without a BYOK key, the selected provider (or first platform provider
- *   with an env key when `platform_default`) uses the master env key.
- * - Missing key/model -> typed `provider_not_configured` error; never
- *   falls back to another provider's key silently.
+ * Every account must configure one explicit provider (gemini/anthropic/openai)
+ * and its own encrypted API key. Legacy rows using the removed platform-owned
+ * provider fail with a controlled `provider_not_configured` error and never
+ * fall back to server env keys.
  */
 export function resolveReceiptAiConfig(
   input: ReceiptAiConfigInput,
   opts: {
-    env?: EnvLike
     decryptFn?: (value: string) => string
   } = {},
 ): ResolvedReceiptAiConfig {
-  const env = opts.env ?? process.env
   const decryptFn = opts.decryptFn ?? decrypt
-  const configuredProvider = input.ai_provider
 
-  if (
-    configuredProvider !== 'platform_default' &&
-    !isReceiptAiProvider(configuredProvider)
-  ) {
+  if (!isReceiptAiProvider(input.ai_provider)) {
     throw new ReceiptVisionError(
       'provider_not_configured',
-      `Proveedor de IA no soportado: ${configuredProvider}`,
+      'Elegí un proveedor de IA (Gemini, Anthropic u OpenAI) y configurá tu API Key.',
+      { status: 400, retryable: false },
+    )
+  }
+
+  if (!input.ai_api_key_encrypted) {
+    throw new ReceiptVisionError(
+      'provider_not_configured',
+      'Falta configurar la API Key del proveedor de IA para el lector de comprobantes.',
+      { status: 400, retryable: false },
+    )
+  }
+
+  let apiKey: string
+  try {
+    apiKey = decryptFn(input.ai_api_key_encrypted)
+  } catch {
+    throw new ReceiptVisionError(
+      'invalid_key',
+      'La clave de IA guardada no se pudo descifrar. Volvé a cargarla.',
+      { status: 400, retryable: false },
+    )
+  }
+  if (!apiKey.trim()) {
+    throw new ReceiptVisionError(
+      'provider_not_configured',
+      'La clave de IA guardada está vacía.',
       { status: 400, retryable: false },
     )
   }
 
   const explicitModel = input.ai_model?.trim() || null
-
-  if (input.ai_api_key_encrypted) {
-    if (!isReceiptAiProvider(configuredProvider)) {
-      throw new ReceiptVisionError(
-        'provider_not_configured',
-        'Una clave BYOK requiere un proveedor explícito (gemini, anthropic u openai).',
-        { status: 400, retryable: false },
-      )
-    }
-    let apiKey: string
-    try {
-      apiKey = decryptFn(input.ai_api_key_encrypted)
-    } catch {
-      throw new ReceiptVisionError(
-        'invalid_key',
-        'La clave de IA guardada no se pudo descifrar. Volvé a cargarla.',
-        { status: 400, retryable: false },
-      )
-    }
-    if (!apiKey.trim()) {
-      throw new ReceiptVisionError(
-        'provider_not_configured',
-        'La clave de IA guardada está vacía.',
-        { status: 400, retryable: false },
-      )
-    }
-    return {
-      provider: configuredProvider,
-      model: explicitModel || DEFAULT_RECEIPT_AI_MODELS[configuredProvider],
-      apiKey: apiKey.trim(),
-      isByok: true,
-    }
-  }
-
-  let provider: ReceiptAiProvider | null = null
-  if (isReceiptAiProvider(configuredProvider)) {
-    provider = configuredProvider
-  } else {
-    provider =
-      PLATFORM_PROVIDER_PRIORITY.find((candidate) =>
-        Boolean(env[PLATFORM_AI_KEY_ENV[candidate]]?.trim()),
-      ) ?? null
-  }
-
-  if (!provider) {
-    throw new ReceiptVisionError(
-      'provider_not_configured',
-      'No hay proveedor de IA configurado para la plataforma.',
-      { status: 400, retryable: false },
-    )
-  }
-
-  const apiKey = env[PLATFORM_AI_KEY_ENV[provider]]?.trim() ?? ''
-  if (!apiKey) {
-    throw new ReceiptVisionError(
-      'provider_not_configured',
-      `Falta configurar la clave maestra ${PLATFORM_AI_KEY_ENV[provider]}.`,
-      { status: 400, retryable: false },
-    )
-  }
-
   return {
-    provider,
-    model: explicitModel || DEFAULT_RECEIPT_AI_MODELS[provider],
-    apiKey,
-    isByok: false,
+    provider: input.ai_provider,
+    model: explicitModel || DEFAULT_RECEIPT_AI_MODELS[input.ai_provider],
+    apiKey: apiKey.trim(),
+    isByok: true,
   }
 }

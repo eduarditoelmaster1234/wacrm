@@ -95,8 +95,31 @@ describe('GET /api/payments/capi-config', () => {
       enabled: false,
       default_currency: 'ARS',
       approval_mode: 'manual',
+      monthly_receipt_limit: 5000,
+      ai_provider: null,
       hasAccessToken: false,
       hasAiApiKey: false,
+    })
+  })
+
+  it('serializes legacy platform_default configs as unconfigured without leaking secrets', async () => {
+    fakeDb.seed('meta_capi_configs', [
+      makeReceiptConfig({
+        ai_provider: 'platform_default',
+        ai_api_key_encrypted: null,
+        monthly_receipt_limit: 50,
+      }),
+    ])
+    const res = (await GET()) as unknown as {
+      status: number
+      body: Record<string, unknown>
+    }
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({
+      configured: true,
+      ai_provider: null,
+      hasAiApiKey: false,
+      monthly_receipt_limit: 50,
     })
   })
 
@@ -274,6 +297,33 @@ describe('PUT /api/payments/capi-config', () => {
     expect((await put({ max_receipt_age_hours: 9999 })).status).toBe(400)
     expect((await put({ min_confidence_score: 2 })).status).toBe(400)
     expect((await put({ default_currency: 'ZZZ' })).status).toBe(400)
+    expect(
+      (await put({ ai_provider: 'platform_default', ai_api_key: 'x' })).status,
+    ).toBe(400)
+  })
+
+  it('requires a new API key when selecting or changing AI provider', async () => {
+    const res = await put({
+      ai_provider: 'gemini',
+      ai_api_key: 'gemini-key',
+    })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({
+      ai_provider: 'gemini',
+      hasAiApiKey: true,
+      monthly_receipt_limit: 5000,
+    })
+
+    const missingKey = await put({ ai_provider: 'openai' })
+    expect(missingKey.status).toBe(400)
+    expect(missingKey.body).toMatchObject({ code: 'ai_api_key_required' })
+  })
+
+  it('creates new accounts with the 5,000 monthly limit', async () => {
+    const res = await put({ enabled: false })
+    expect(res.status).toBe(200)
+    expect(fakeDb.rows('meta_capi_configs')[0].monthly_receipt_limit).toBe(5000)
+    expect(res.body).toMatchObject({ monthly_receipt_limit: 5000 })
   })
 
   it('refuses to enable without dataset and token', async () => {
@@ -300,5 +350,39 @@ describe('PUT /api/payments/capi-config', () => {
       enabled: false,
       hasAccessToken: false,
     })
+  })
+
+  it('rejects enabling the reader without AI provider credentials and pauses on key removal', async () => {
+    fakeDb.seed('meta_capi_configs', [
+      makeReceiptConfig({
+        enabled: false,
+        dataset_id: '1234567890',
+        access_token_encrypted: encrypt('existing-token'),
+        ai_provider: null,
+        ai_api_key_encrypted: null,
+      }),
+    ])
+    const denied = await put({ enabled: true })
+    expect(denied.status).toBe(400)
+    expect(denied.body).toMatchObject({ code: 'ai_credentials_required' })
+
+    fakeDb.reset()
+    fakeDb.seed('meta_capi_configs', [
+      makeReceiptConfig({
+        enabled: true,
+        dataset_id: '1234567890',
+        access_token_encrypted: encrypt('existing-token'),
+        ai_provider: 'gemini',
+        ai_api_key_encrypted: encrypt('existing-ai'),
+      }),
+    ])
+    const cleared = await put({
+      ai_provider: 'gemini',
+      clear_ai_api_key: true,
+    })
+    expect(cleared.status).toBe(200)
+    const row = fakeDb.rows('meta_capi_configs')[0]
+    expect(row.ai_api_key_encrypted).toBeNull()
+    expect(row.enabled).toBe(false)
   })
 })

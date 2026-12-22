@@ -83,7 +83,7 @@ export interface CapiConfig {
   allowed_aliases: string[];
   max_receipt_age_hours: number;
   min_confidence_score: number;
-  ai_provider: ConfigAiProvider;
+  ai_provider: ConfigAiProvider | null;
   ai_model: string | null;
   plan_tier: string;
   monthly_receipt_limit: number;

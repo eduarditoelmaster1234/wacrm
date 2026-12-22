@@ -24,7 +24,7 @@ import type {
 
 export interface ReceiptAiDraft {
   enabled: boolean;
-  aiProvider: ConfigAiProvider;
+  aiProvider: ConfigAiProvider | null;
   aiModel: string;
 }
 
@@ -114,7 +114,7 @@ export function useReceiptAiConfig({
       draft.aiProvider !== config.ai_provider ||
       draft.aiModel !== (config.ai_model ?? '') ||
       clearAiApiKey ||
-      (draft.aiProvider !== 'platform_default' && apiKeyInput.trim() !== '')
+      apiKeyInput.trim() !== ''
     );
   }, [apiKeyInput, clearAiApiKey, config, draft]);
 
@@ -211,9 +211,11 @@ export function useReceiptAiConfig({
       toast.error(message);
       return;
     }
+    if (!draft.aiProvider) return;
 
     const payload: CapiConfigUpdatePayload = buildReceiptAiConfigPayload({
       ...draft,
+      aiProvider: draft.aiProvider,
       apiKeyInput,
       clearAiApiKey,
     });

@@ -20,7 +20,7 @@ export const BLOCKING_OPERATION_STATUSES: readonly ReceiptStatus[] = [
 ] as const
 
 export type ReceiptAiProvider = 'gemini' | 'anthropic' | 'openai'
-export type ConfigAiProvider = ReceiptAiProvider | 'platform_default'
+export type ConfigAiProvider = ReceiptAiProvider
 export type ApprovalMode = 'auto' | 'manual'
 
 export interface MetaCapiConfigRow {
@@ -35,7 +35,7 @@ export interface MetaCapiConfigRow {
   allowed_aliases: string[]
   max_receipt_age_hours: number
   min_confidence_score: number | string | null
-  ai_provider: ConfigAiProvider
+  ai_provider: string | null
   ai_model: string | null
   ai_api_key_encrypted: string | null
   plan_tier: string

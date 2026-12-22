@@ -9,43 +9,34 @@ import type { ConfigAiProvider } from '@/lib/payments/types';
  * src/lib/payments/receipt-ai-config.ts.
  */
 export const RECEIPT_AI_PROVIDERS: readonly ConfigAiProvider[] = [
-  'platform_default',
   'gemini',
   'anthropic',
   'openai',
 ] as const;
 
-export const RECEIPT_AI_DEFAULT_MODELS: Record<
-  ConfigAiProvider,
-  string | null
-> = {
-  platform_default: null,
+export const RECEIPT_AI_DEFAULT_MODELS: Record<ConfigAiProvider, string> = {
   gemini: 'gemini-3.8-flash',
   anthropic: 'claude-haiku-5-5',
   openai: 'gpt-6-luna',
 };
 
-const KNOWN_DEFAULT_MODELS = new Set(
-  Object.values(RECEIPT_AI_DEFAULT_MODELS).filter((model): model is string =>
-    Boolean(model)
-  )
-);
+const KNOWN_DEFAULT_MODELS = new Set(Object.values(RECEIPT_AI_DEFAULT_MODELS));
 
-export type ReceiptAiProvider = Exclude<ConfigAiProvider, 'platform_default'>;
+export type ReceiptAiProvider = ConfigAiProvider;
 
 export type ReceiptAiReaderStatus = 'active' | 'paused' | 'unconfigured';
 
 export interface ReceiptAiConfigSnapshot {
   configured: boolean;
   enabled: boolean;
-  ai_provider: ConfigAiProvider;
+  ai_provider: ConfigAiProvider | null;
   ai_model: string | null;
   hasAiApiKey: boolean;
 }
 
 export interface ReceiptAiDraftInput {
   enabled: boolean;
-  aiProvider: ConfigAiProvider;
+  aiProvider: ConfigAiProvider | null;
   aiModel: string;
   apiKeyInput: string;
   clearAiApiKey: boolean;
@@ -60,23 +51,15 @@ export interface ReceiptAiConfigPatch {
 }
 
 export type ReceiptAiValidationIssue =
+  | 'providerRequired'
   | 'apiKeyRequired'
-  | 'apiKeyRequiredForProviderChange'
-  | 'storedKeyMustBeRemovedForPlatform';
-
-export function isExplicitAiProvider(
-  provider: ConfigAiProvider
-): provider is ReceiptAiProvider {
-  return provider !== 'platform_default';
-}
+  | 'apiKeyRequiredForProviderChange';
 
 /**
  * True only when the saved row has a usable provider/key pairing.
- *
- * The backend rejects a BYOK key combined with `platform_default` at
- * processing time (`resolveReceiptAiConfig` requires an explicit
- * provider for BYOK), so that legacy/inconsistent state is treated as
- * not configured until the UI resolves it.
+ * Legacy rows without an explicit provider (the removed platform-owned
+ * option) stay unconfigured until the account selects one of the three
+ * BYOK providers and saves its API key.
  */
 export function getReceiptAiReaderStatus(
   config: Pick<
@@ -84,10 +67,7 @@ export function getReceiptAiReaderStatus(
     'configured' | 'enabled' | 'ai_provider' | 'hasAiApiKey'
   >
 ): ReceiptAiReaderStatus {
-  const providerUsable =
-    config.ai_provider === 'platform_default'
-      ? !config.hasAiApiKey
-      : config.hasAiApiKey;
+  const providerUsable = Boolean(config.ai_provider) && config.hasAiApiKey;
   if (!config.configured || !providerUsable) return 'unconfigured';
   return config.enabled ? 'active' : 'paused';
 }
@@ -98,10 +78,10 @@ export function isCustomAiModel(model: string): boolean {
 }
 
 export function suggestedModelsForProvider(
-  provider: ConfigAiProvider
+  provider: ConfigAiProvider | null
 ): string[] {
-  const model = RECEIPT_AI_DEFAULT_MODELS[provider];
-  return model ? [model] : [];
+  if (!provider) return [];
+  return [RECEIPT_AI_DEFAULT_MODELS[provider]];
 }
 
 /**
@@ -117,23 +97,20 @@ export function resolveModelOnProviderChange(
   if (trimmed !== '' && !KNOWN_DEFAULT_MODELS.has(trimmed)) {
     return currentModel;
   }
-  return RECEIPT_AI_DEFAULT_MODELS[nextProvider] ?? '';
+  return RECEIPT_AI_DEFAULT_MODELS[nextProvider];
 }
 
 export function validateReceiptAiDraft(
   draft: ReceiptAiDraftInput,
   config: Pick<ReceiptAiConfigSnapshot, 'ai_provider' | 'hasAiApiKey'>
 ): ReceiptAiValidationIssue | null {
-  const newKey = draft.apiKeyInput.trim();
-  const storedKeyRemains = config.hasAiApiKey && !draft.clearAiApiKey;
+  if (!draft.aiProvider) return 'providerRequired';
 
-  if (draft.aiProvider === 'platform_default') {
-    if (storedKeyRemains) return 'storedKeyMustBeRemovedForPlatform';
-    return null;
-  }
+  const newKey = draft.apiKeyInput.trim();
+  if (draft.clearAiApiKey && !newKey) return null;
 
   if (!newKey) {
-    if (draft.clearAiApiKey || !config.hasAiApiKey) return 'apiKeyRequired';
+    if (!config.hasAiApiKey) return 'apiKeyRequired';
     if (config.ai_provider !== draft.aiProvider) {
       return 'apiKeyRequiredForProviderChange';
     }
@@ -145,18 +122,20 @@ export function validateReceiptAiDraft(
  * Build the smallest valid PUT /api/payments/capi-config payload for
  * the reader-AI fields. Never sends an empty key, never sends
  * `ai_api_key` together with `clear_ai_api_key`, and never touches the
- * Meta/CAPI or approval fields.
+ * Meta/CAPI or approval fields. Removing the key pauses the reader so
+ * it can never remain active without a valid provider credential.
  */
 export function buildReceiptAiConfigPayload(
-  draft: ReceiptAiDraftInput
+  draft: ReceiptAiDraftInput & { aiProvider: ConfigAiProvider }
 ): ReceiptAiConfigPatch {
+  const newKey = draft.apiKeyInput.trim();
+  const clearingKey = !newKey && draft.clearAiApiKey;
   const payload: ReceiptAiConfigPatch = {
-    enabled: draft.enabled,
+    enabled: clearingKey ? false : draft.enabled,
     ai_provider: draft.aiProvider,
     ai_model: draft.aiModel.trim() || null,
   };
-  const newKey = draft.apiKeyInput.trim();
-  if (isExplicitAiProvider(draft.aiProvider) && newKey) {
+  if (newKey) {
     payload.ai_api_key = newKey;
   } else if (draft.clearAiApiKey) {
     payload.clear_ai_api_key = true;

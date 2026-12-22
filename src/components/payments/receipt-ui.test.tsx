@@ -5,7 +5,6 @@ import messages from '@app-messages';
 
 import { PaymentsSettings } from '@/components/settings/payments-settings';
 
-import { MetaEmbeddedSignupSlot } from './meta-embedded-signup-slot';
 import { ReceiptAlerts } from './receipt-alerts';
 import { ReceiptCard } from './receipt-card';
 import {
@@ -226,7 +225,7 @@ describe('ReceiptAlerts', () => {
   });
 });
 
-describe('Permissions and Embedded Signup slot', () => {
+describe('Permissions', () => {
   it('shows a restricted message instead of the config form for non-admins', () => {
     auth.profileLoading = false;
     auth.canEditSettings = false;
@@ -237,13 +236,5 @@ describe('Permissions and Embedded Signup slot', () => {
       'Only account administrators and owners can view and change the Meta CAPI and receipt settings.'
     );
     expect(html).not.toContain('Receipt reader');
-  });
-
-  it('renders a non-interactive placeholder for Embedded Signup', () => {
-    const html = render(<MetaEmbeddedSignupSlot />);
-
-    expect(html).toContain('Meta Embedded Signup');
-    expect(html).toContain('Upcoming');
-    expect(html).not.toContain('<button');
   });
 });

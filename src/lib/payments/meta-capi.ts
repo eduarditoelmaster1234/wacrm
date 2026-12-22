@@ -11,8 +11,8 @@ import { metaApiBase, metaApiVersion } from '@/lib/whatsapp/meta-version'
 //   - whatsapp_business_management
 //   - whatsapp_business_manage_events
 //   - Marketing API Access Tier (Full/Advanced) for the app
-// Token: a Business Integration System User token, Embedded Signup token
-// or User token with those permissions.
+// Token: a Business Integration System User token or User token with
+// those permissions.
 //
 // Attribution:
 //   - Prefer unhashed `ctwa_clid` from the inbound referral object.

@@ -12,7 +12,7 @@ export function ProviderSelectorCard({
   onChange,
   disabled,
 }: {
-  value: ConfigAiProvider;
+  value: ConfigAiProvider | null;
   onChange: (provider: ConfigAiProvider) => void;
   disabled: boolean;
 }) {
@@ -27,12 +27,12 @@ export function ProviderSelectorCard({
         </p>
       </div>
       <RadioGroup
-        value={value}
+        value={value ?? ''}
         onValueChange={(next) => onChange(next as ConfigAiProvider)}
         disabled={disabled}
         aria-label={t('groupLabel')}
         name="ai_provider"
-        className="grid gap-2 sm:grid-cols-2"
+        className="grid gap-2 sm:grid-cols-3"
       >
         {RECEIPT_AI_PROVIDERS.map((provider) => (
           <RadioOptionCard

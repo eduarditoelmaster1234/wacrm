@@ -10,6 +10,8 @@ import {
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { encrypt } from '@/lib/whatsapp/encryption'
 import { normalizeCurrency } from '@/lib/payments/receipt-vision'
+import { isReceiptAiProvider } from '@/lib/payments/receipt-ai-config'
+import { DEFAULT_MONTHLY_RECEIPT_LIMIT } from '@/lib/payments/limits'
 import type { MetaCapiConfigRow } from '@/lib/payments/types'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import {
@@ -39,7 +41,7 @@ const putConfigSchema = z
     max_receipt_age_hours: z.number().int().min(1).max(720).optional(),
     min_confidence_score: z.number().min(0).max(1).optional(),
     ai_provider: z
-      .enum(['gemini', 'anthropic', 'openai', 'platform_default'])
+      .enum(['gemini', 'anthropic', 'openai'])
       .optional(),
     ai_model: z.string().trim().max(200).nullable().optional(),
     ai_api_key: z.string().trim().min(1).max(4096).optional(),
@@ -61,10 +63,10 @@ export function serializeCapiConfig(row: MetaCapiConfigRow | null) {
       allowed_aliases: [],
       max_receipt_age_hours: 24,
       min_confidence_score: 0.75,
-      ai_provider: 'platform_default',
+      ai_provider: null,
       ai_model: null,
       plan_tier: 'free',
-      monthly_receipt_limit: 50,
+      monthly_receipt_limit: DEFAULT_MONTHLY_RECEIPT_LIMIT,
       receipts_used_this_month: 0,
       quota_reset_at: null,
       hasAccessToken: false,
@@ -83,7 +85,7 @@ export function serializeCapiConfig(row: MetaCapiConfigRow | null) {
     allowed_aliases: row.allowed_aliases ?? [],
     max_receipt_age_hours: row.max_receipt_age_hours,
     min_confidence_score: Number(row.min_confidence_score ?? 0.75),
-    ai_provider: row.ai_provider,
+    ai_provider: isReceiptAiProvider(row.ai_provider) ? row.ai_provider : null,
     ai_model: row.ai_model,
     plan_tier: row.plan_tier,
     monthly_receipt_limit: row.monthly_receipt_limit,
@@ -264,6 +266,39 @@ export async function PUT(request: Request) {
       patch.monthly_receipt_limit = input.monthly_receipt_limit
     }
 
+    // Selecting a provider always requires a usable API key. Changing
+    // provider requires entering a new key in the same request; never
+    // reuse a key that belonged to another provider (or to a legacy
+    // removed platform-provider row).
+    if (input.ai_provider !== undefined) {
+      const providerChanged = input.ai_provider !== existing?.ai_provider
+      const providedKey =
+        'ai_api_key_encrypted' in patch &&
+        Boolean(patch.ai_api_key_encrypted)
+      const explicitlyClearing = input.clear_ai_api_key === true
+      if (providerChanged) {
+        if (!providedKey) {
+          return NextResponse.json(
+            {
+              error: 'Ingresá una API Key para el proveedor de IA seleccionado.',
+              code: 'ai_api_key_required',
+            },
+            { status: 400 },
+          )
+        }
+      } else if (!providedKey && !explicitlyClearing) {
+        if (!existing?.ai_api_key_encrypted) {
+          return NextResponse.json(
+            {
+              error: 'Ingresá una API Key para el proveedor de IA seleccionado.',
+              code: 'ai_api_key_required',
+            },
+            { status: 400 },
+          )
+        }
+      }
+    }
+
     // Never allow accidental partial saves to enable an unconfigured
     // integration; validate the resulting state before writing. Clearing
     // credentials while the integration is enabled pauses it instead of
@@ -294,6 +329,35 @@ export async function PUT(request: Request) {
       }
     }
 
+    // The reader also requires a valid own-provider AI configuration.
+    // Removing the AI key while active pauses the reader; explicitly
+    // enabling without credentials is rejected.
+    const resultingAiProvider =
+      'ai_provider' in patch
+        ? (patch.ai_provider as string | null)
+        : existing?.ai_provider ?? null
+    const resultingAiKey =
+      'ai_api_key_encrypted' in patch
+        ? (patch.ai_api_key_encrypted as string | null)
+        : existing?.ai_api_key_encrypted ?? null
+    const aiConfigured =
+      isReceiptAiProvider(resultingAiProvider) && Boolean(resultingAiKey)
+    const readerEnabled =
+      (patch.enabled as boolean | undefined) ?? existing?.enabled ?? false
+    if (readerEnabled && !aiConfigured) {
+      if (input.enabled === true) {
+        return NextResponse.json(
+          {
+            error:
+              'Para activar el lector, seleccioná un proveedor y configurá tu API Key.',
+            code: 'ai_credentials_required',
+          },
+          { status: 400 },
+        )
+      }
+      patch.enabled = false
+    }
+
     let savedData: unknown
     if (existing) {
       const { data, error } = await db
@@ -315,7 +379,13 @@ export async function PUT(request: Request) {
     } else {
       const { data, error } = await db
         .from('meta_capi_configs')
-        .insert({ account_id: ctx.accountId, ...patch })
+        .insert({
+          account_id: ctx.accountId,
+          ...patch,
+          monthly_receipt_limit:
+            (patch.monthly_receipt_limit as number | undefined) ??
+            DEFAULT_MONTHLY_RECEIPT_LIMIT,
+        })
         .select('*')
         .single()
       if (error) {

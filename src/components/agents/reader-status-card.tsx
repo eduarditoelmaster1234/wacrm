@@ -59,6 +59,13 @@ export function ReaderStatusCard({
         : 'bg-primary';
   const resetDate = formatResetDate(config.quota_reset_at, locale);
   const metaMissing = !config.dataset_id || !config.hasAccessToken;
+  const aiMissing = !config.ai_provider || !config.hasAiApiKey;
+  const numberFormat = new Intl.NumberFormat(locale, {
+    useGrouping: 'always',
+  });
+  const usedLabel = numberFormat.format(used);
+  const limitLabel = numberFormat.format(limit);
+  const usageText = t('usageCount', { used: usedLabel, limit: limitLabel });
 
   return (
     <Card>
@@ -113,6 +120,13 @@ export function ReaderStatusCard({
           </p>
         ) : null}
 
+        {aiMissing ? (
+          <p className="border-status-warning/25 bg-status-warning/10 text-status-warning flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed">
+            <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            <span>{t('aiRequired')}</span>
+          </p>
+        ) : null}
+
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="text-foreground font-medium">
@@ -128,7 +142,7 @@ export function ReaderStatusCard({
             aria-valuemin={0}
             aria-valuemax={Math.max(limit, 1)}
             aria-valuenow={used}
-            aria-valuetext={t('usageCount', { used, limit })}
+            aria-valuetext={usageText}
             className="bg-muted h-1.5 w-full overflow-hidden rounded-full"
           >
             <div
@@ -137,9 +151,7 @@ export function ReaderStatusCard({
             />
           </div>
           <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="tabular-nums">
-              {t('usageCount', { used, limit })}
-            </span>
+            <span className="tabular-nums">{usageText}</span>
             {resetDate ? (
               <span className="tabular-nums">
                 {t('usageReset', { date: resetDate })}

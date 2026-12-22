@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { FakeDb, makeReceiptConfig } from './__test-helpers__/fake-db'
@@ -8,7 +8,6 @@ import {
   buildReceiptExtraction,
   receiptVisionResponseSchema,
   sha256Hex,
-  type ReceiptExtraction,
 } from './receipt-vision'
 import {
   PaymentProcessingError,
@@ -57,13 +56,6 @@ function rawExtraction(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function extraction(overrides: Partial<ReceiptExtraction> = {}): ReceiptExtraction {
-  return {
-    ...buildReceiptExtraction(receiptVisionResponseSchema.parse(rawExtraction())),
-    ...overrides,
-  }
-}
-
 function makeAnalyze(overrides: Record<string, unknown> = {}) {
   return vi.fn(async () => {
     const raw = receiptVisionResponseSchema.parse(rawExtraction(overrides))
@@ -95,6 +87,7 @@ function seedBaseConfig(overrides: Record<string, unknown> = {}) {
         min_confidence_score: 0.75,
         max_receipt_age_hours: 24,
         ai_provider: 'openai',
+        ai_api_key_encrypted: encrypt('account-own-key'),
         monthly_receipt_limit: 10,
         receipts_used_this_month: 0,
         ...overrides,
@@ -143,19 +136,9 @@ function baseFileArgs(overrides: Record<string, unknown> = {}) {
   }
 }
 
-const originalEnv = { ...process.env }
-
 beforeEach(() => {
   fakeDb.reset()
-  vi.stubEnv('OPENAI_API_KEY', 'platform-openai-key')
-  vi.stubEnv('GEMINI_API_KEY', '')
-  vi.stubEnv('ANTHROPIC_API_KEY', '')
   seedBaseConfig()
-})
-
-afterEach(() => {
-  vi.unstubAllEnvs()
-  process.env = { ...originalEnv }
 })
 
 describe('processReceiptFile — end-to-end rules', () => {
@@ -190,12 +173,12 @@ describe('processReceiptFile — end-to-end rules', () => {
     expect(body.data[0].user_data.whatsapp_business_account_id).toBe('waba-123')
   })
 
-  it('does not consume platform quota when using BYOK', async () => {
+  it('uses the account own key and still consumes the monthly receipt quota', async () => {
     fakeDb.reset()
     seedBaseConfig({
       ai_provider: 'openai',
       ai_api_key_encrypted: encrypt('account-own-key'),
-      monthly_receipt_limit: 0,
+      monthly_receipt_limit: 5000,
       receipts_used_this_month: 0,
     })
     const analyze = vi.fn(async (args: { apiKey: string }) => {
@@ -212,8 +195,43 @@ describe('processReceiptFile — end-to-end rules', () => {
     expect(result.receipt.status).toBe('approved')
     expect(
       fakeDb.rpcCalls.filter((c) => c.name === 'reserve_receipt_quota'),
+    ).toHaveLength(1)
+    expect(fakeDb.rows('meta_capi_configs')[0].receipts_used_this_month).toBe(1)
+  })
+
+  it('rejects legacy platform_default without calling AI or consuming quota', async () => {
+    fakeDb.reset()
+    seedBaseConfig({
+      ai_provider: 'platform_default',
+      ai_api_key_encrypted: null,
+    })
+    const analyze = makeAnalyze()
+    await expect(
+      processReceiptFile(baseFileArgs({ analyze })),
+    ).rejects.toMatchObject({ code: 'provider_not_configured', retryable: false })
+    expect(analyze).not.toHaveBeenCalled()
+    expect(
+      fakeDb.rpcCalls.filter((c) => c.name === 'reserve_receipt_quota'),
     ).toHaveLength(0)
-    expect(fakeDb.rows('meta_capi_configs')[0].receipts_used_this_month).toBe(0)
+    expect(fakeDb.rows('payment_receipts')[0]).toMatchObject({
+      status: 'error',
+      processing_error: 'provider_not_configured',
+    })
+  })
+
+  it('enforces the 5,000 monthly quota and blocks before the AI call', async () => {
+    fakeDb.reset()
+    seedBaseConfig({
+      monthly_receipt_limit: 5000,
+      receipts_used_this_month: 5000,
+      quota_reset_at: new Date(Date.now() + 86_400_000).toISOString(),
+    })
+    const analyze = makeAnalyze()
+    await expect(
+      processReceiptFile(baseFileArgs({ analyze })),
+    ).rejects.toMatchObject({ code: 'quota_exceeded', retryable: false })
+    expect(analyze).not.toHaveBeenCalled()
+    expect(fakeDb.rows('meta_capi_configs')[0].receipts_used_this_month).toBe(5000)
   })
 
   it('fails with quota_exceeded before calling AI when the monthly cap is exhausted', async () => {

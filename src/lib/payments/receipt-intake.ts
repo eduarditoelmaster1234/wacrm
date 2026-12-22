@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { parseReferral } from '@/lib/contacts/referral-source'
 import { parseMediaUrl } from '@/lib/storage/media-ref'
 import { cleanCtwaClid } from './meta-capi'
+import { isReceiptAiProvider } from './receipt-ai-config'
 import { isReceiptCandidate, normalizeMimeType } from './receipt-vision'
 import type { ReceiptJobPayload } from './types'
 
@@ -102,20 +103,34 @@ export async function maybeEnqueueReceiptFromWebhook(
   })
 
   try {
-    // Feature must be explicitly enabled for this account.
-    let configRow: { enabled?: boolean } | null = null
+    // Feature must be explicitly enabled and have a valid BYOK AI provider/key.
+    let configRow: {
+      enabled?: boolean
+      ai_provider?: string | null
+      ai_api_key_encrypted?: string | null
+    } | null = null
     try {
       const { data, error } = await args.db
         .from('meta_capi_configs')
-        .select('enabled')
+        .select('enabled, ai_provider, ai_api_key_encrypted')
         .eq('account_id', args.accountId)
         .maybeSingle()
       if (error) return none('config_error')
-      configRow = data as { enabled?: boolean } | null
+      configRow = data as {
+        enabled?: boolean
+        ai_provider?: string | null
+        ai_api_key_encrypted?: string | null
+      } | null
     } catch {
       return none('config_error')
     }
     if (!configRow?.enabled) return none('disabled')
+    if (
+      !isReceiptAiProvider(configRow.ai_provider) ||
+      !configRow.ai_api_key_encrypted
+    ) {
+      return none('ai_not_configured')
+    }
 
     // Only images and PDF documents are receipt candidates.
     if (!isReceiptCandidate({

@@ -8,10 +8,15 @@ const sql = readFileSync(
   join(migrationsDir, '071_payment_receipts_and_capi.sql'),
   'utf8',
 )
+const latestSql = readFileSync(
+  join(migrationsDir, '072_receipt_reader_byok_and_limit.sql'),
+  'utf8',
+)
 
 describe('migration 071_payment_receipts_and_capi', () => {
-  it('is the latest migration and follows idempotent conventions', () => {
-    expect(files.at(-1)).toBe('071_payment_receipts_and_capi.sql')
+  it('is applied before the latest receipt-reader migration and follows idempotent conventions', () => {
+    expect(files).toContain('071_payment_receipts_and_capi.sql')
+    expect(files.at(-1)).toBe('072_receipt_reader_byok_and_limit.sql')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS meta_capi_configs')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS payment_receipts')
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS payment_receipt_jobs')
@@ -117,5 +122,29 @@ describe('migration 071_payment_receipts_and_capi', () => {
     expect(sql).toContain('payment_receipts.conversation_id does not belong to account')
     expect(sql).toContain('enforce_payment_receipt_job_integrity')
     expect(sql).toContain('enforce_meta_capi_config_integrity')
+  })
+})
+
+describe('migration 072_receipt_reader_byok_and_limit', () => {
+  it('raises the default and existing old-default limits to 5,000 only', () => {
+    expect(latestSql).toMatch(
+      /ALTER COLUMN monthly_receipt_limit SET DEFAULT 5000;/,
+    )
+    expect(latestSql).toMatch(
+      /UPDATE public\.meta_capi_configs\s+SET monthly_receipt_limit = 5000\s+WHERE monthly_receipt_limit = 50;/,
+    )
+  })
+
+  it('removes platform_default while preserving other data', () => {
+    expect(latestSql).toContain('ALTER COLUMN ai_provider DROP NOT NULL;')
+    expect(latestSql).toContain('ALTER COLUMN ai_provider DROP DEFAULT;')
+    expect(latestSql).toContain("WHERE ai_provider = 'platform_default';")
+    expect(latestSql).toContain(
+      "OR ai_provider IN ('gemini', 'anthropic', 'openai')",
+    )
+    expect(latestSql).toContain('ai_provider IS NULL')
+    expect(latestSql).toContain('SET enabled = FALSE')
+    expect(latestSql).not.toContain('DROP TABLE')
+    expect(latestSql).not.toContain('DELETE FROM')
   })
 })

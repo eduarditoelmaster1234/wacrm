@@ -2319,60 +2319,6 @@
       "loadFailed": "No se pudo cargar la configuración.",
       "networkError": "No se pudo conectar con el servidor. Revisá tu conexión e intentá nuevamente.",
       "retry": "Reintentar",
-      "card1": {
-        "title": "Lector de comprobantes",
-        "description": "Controlá el procesamiento automático de los comprobantes que reciben tus clientes.",
-        "enabledLabel": "Procesamiento automático",
-        "enabledHint": "Cuando está pausado, los comprobantes nuevos no se analizan ni se envían a Meta.",
-        "statusActive": "Activo",
-        "statusPaused": "Pausado",
-        "usageTitle": "Consumo mensual",
-        "usageCount": "{used} de {limit} comprobantes usados",
-        "usageReset": "La cuota se renueva el {date}",
-        "progressLabel": "Uso de la cuota mensual de comprobantes",
-        "byokTitle": "API Key propia (BYOK)",
-        "byokDescription": "Usar una clave API propia evita consumir la cuota mensual de la plataforma."
-      },
-      "card2": {
-        "title": "Proveedor de inteligencia artificial",
-        "description": "Seleccioná el modelo que analizará las imágenes y documentos enviados por tus clientes.",
-        "providerGroupLabel": "Proveedor de inteligencia artificial",
-        "providers": {
-          "platform_default": {
-            "name": "Predeterminado de la plataforma",
-            "description": "Usa el proveedor disponible de la plataforma y su clave maestra. Consume la cuota mensual."
-          },
-          "gemini": {
-            "name": "Google Gemini",
-            "description": "Lectura multimodal rápida para comprobantes y PDF estándar."
-          },
-          "anthropic": {
-            "name": "Anthropic Claude",
-            "description": "Lectura cuidadosa para comprobantes complejos o de baja calidad."
-          },
-          "openai": {
-            "name": "OpenAI",
-            "description": "Modelos de visión multimodal para imágenes y PDF de comprobantes."
-          }
-        },
-        "modelLabel": "Modelo de IA",
-        "modelPlaceholder": "Predeterminado: {model}",
-        "modelPlaceholderPlatform": "Automático (predeterminado de la plataforma)",
-        "modelHint": "Dejalo vacío para usar el modelo predeterminado del proveedor. También podés escribir otro modelo compatible.",
-        "modelHintPlatform": "Dejalo vacío para que elija la plataforma. Podés escribir un modelo específico.",
-        "suggestionsLabel": "Modelos sugeridos",
-        "byokLabel": "Clave API propia (BYOK)",
-        "byokHint": "La clave se guarda cifrada y no se vuelve a mostrar después de guardarla.",
-        "byokQuotaHint": "Usar una clave propia evita consumir la cuota de la plataforma.",
-        "byokPlaceholder": "Ingresá tu clave API",
-        "byokReplacePlaceholder": "Ingresá una clave nueva para reemplazar la actual",
-        "byokConfigured": "Configurada",
-        "byokNotConfigured": "Sin configurar",
-        "byokWillReplace": "Se reemplazará al guardar",
-        "byokWillClear": "Se eliminará al guardar",
-        "byokRemove": "Eliminar clave",
-        "byokUndoRemove": "Deshacer"
-      },
       "card3": {
         "title": "Conexión con Meta",
         "description": "Seguí los tres pasos para conectar tu Pixel y Conversions API. Solo las compras aprobadas se envían a Meta.",
@@ -2409,11 +2355,6 @@
         "testNeedsSavedCredentials": "Guardá el ID del Pixel y el token de acceso antes de probar.",
         "testSavedHint": "Guardá los cambios para probar la nueva configuración. La prueba usa los datos guardados.",
         "enableRequiresCredentials": "Para habilitar la integración, configurá un Dataset ID y un token de acceso.",
-        "embeddedTitle": "Meta Embedded Signup",
-        "embeddedBadge": "Próximamente",
-        "embeddedDescription": "Este espacio queda preparado para el flujo oficial de Meta Embedded Signup. Por ahora, conectá manualmente con el ID del Pixel y el token de acceso de arriba.",
-        "signupFutureTitle": "Conexión automática",
-        "signupFutureDescription": "Próximamente vas a poder conectar tu cuenta de Meta Business desde acá sin copiar credenciales.",
         "steps": {
           "pixelTitle": "Conectar Meta Pixel",
           "pixelDescription": "Ingresá el ID de tu Pixel de Meta. Es el identificador numérico del conjunto de datos que recibe las conversiones.",
@@ -2661,17 +2602,13 @@
       "usageCount": "{used} de {limit} comprobantes procesados",
       "usageReset": "La cuota se renueva el {date}",
       "progressLabel": "Uso de la cuota mensual de comprobantes",
-      "byokNote": "Podés utilizar tu propia API Key o el modelo incluido en la plataforma."
+      "aiRequired": "Antes de activar el lector, elegí un proveedor y configurá tu API Key."
     },
     "providerCard": {
       "title": "Proveedor de IA",
-      "description": "Seleccioná qué servicio de inteligencia artificial querés utilizar para analizar los comprobantes.",
+      "description": "Elegí el proveedor de IA para analizar comprobantes con tu propia API Key.",
       "groupLabel": "Proveedor de IA",
       "options": {
-        "platform_default": {
-          "name": "Modelo de la plataforma",
-          "description": "Usa el modelo incluido en la plataforma. Consume la cuota incluida en tu plan."
-        },
         "gemini": {
           "name": "Google Gemini",
           "description": "Usa tu propia API key de Google Gemini para analizar comprobantes."
@@ -2685,7 +2622,7 @@
           "description": "Usa tu propia API key de OpenAI para analizar comprobantes."
         }
       },
-      "choiceHint": "Podés utilizar tu propia API Key o el modelo incluido en la plataforma."
+      "choiceHint": "El lector usa tu propia API Key de Gemini, Anthropic u OpenAI. Cada cuenta procesa sus comprobantes con sus credenciales."
     },
     "modelCard": {
       "title": "Modelo de lectura",
@@ -2693,9 +2630,7 @@
       "providerLabel": "Proveedor seleccionado",
       "modelLabel": "Modelo",
       "placeholderDefault": "Predeterminado: {model}",
-      "placeholderPlatform": "Automático (proveedor de la plataforma)",
       "hintDefault": "Dejalo vacío para usar el modelo predeterminado del proveedor. Podés escribir otro identificador de modelo compatible.",
-      "hintPlatform": "La Plataforma WACRM elige su modelo predeterminado. Podés indicar uno compatible si necesitás uno específico.",
       "suggestionsLabel": "Sugerencias",
       "customNotice": "Estás usando un modelo personalizado. Se conservará al cambiar de proveedor."
     },
@@ -2717,12 +2652,10 @@
       "encryptionNote": "La clave se almacena cifrada y se utiliza exclusivamente para analizar comprobantes. No se vuelve a mostrar después de guardarla.",
       "willReplaceOnSave": "La clave se reemplazará al guardar la configuración.",
       "willDeleteOnSave": "La clave se eliminará al guardar la configuración.",
-      "platformNote": "La Plataforma WACRM usa las credenciales configuradas por la plataforma. No necesitás una API key propia con este proveedor.",
-      "platformStoredKeyWarning": "Tenés una API key guardada que no se usará con la Plataforma WACRM. No se elimina automáticamente: eliminala explícitamente para usar las credenciales de la plataforma.",
       "providerChangeHint": "Cambiaste de proveedor. Ingresá una API key del nuevo proveedor para reemplazar la guardada.",
       "delete": "Eliminar API key",
       "deleteTitle": "Eliminar API key",
-      "deleteDescription": "La API key se eliminará al guardar la configuración y el lector dejará de usarla. Esta acción no se puede deshacer.",
+      "deleteDescription": "La API key se eliminará al guardar y el lector se pausará si estaba activo. Esta acción no se puede deshacer.",
       "cancel": "Cancelar",
       "deleteConfirm": "Eliminar API key",
       "undoDelete": "Deshacer"
@@ -2743,12 +2676,12 @@
     "errors": {
       "apiKeyRequired": "Ingresá una API key para el proveedor seleccionado.",
       "apiKeyRequiredForProviderChange": "Cambiaste de proveedor. Ingresá una API key del nuevo proveedor.",
-      "storedKeyMustBeRemovedForPlatform": "Eliminá explícitamente tu API key guardada antes de usar el proveedor Plataforma WACRM."
+      "providerRequired": "Elegí un proveedor de IA (Gemini, Anthropic u OpenAI)."
     },
     "setup": {
       "title": "Proveedor y modelo",
-      "description": "Elegí cómo se leerán los comprobantes. Solo vas a ver los datos necesarios para el proveedor seleccionado.",
-      "platformReady": "El modelo de la plataforma ya está listo. No necesitás configurar una API key ni nada más."
+      "description": "Elegí el proveedor y cargá tu propia API Key para analizar los comprobantes.",
+      "selectProviderNotice": "Elegí Gemini, Anthropic u OpenAI e ingresá tu API Key para configurar el lector."
     }
   },
   "Interactive": {

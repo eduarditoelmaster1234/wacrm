@@ -2,15 +2,16 @@
 
 ## Where to configure it
 
-- **AI receipt reader** (`/agents`): activation switch, monthly usage, provider
-  (`platform_default`, Gemini, Anthropic, OpenAI), model and encrypted API key.
-  The configuration is saved through `PUT /api/payments/capi-config` using only
-  the AI/reader fields.
+- **AI receipt reader** (`/agents`): activation switch, monthly usage, one of
+  three BYOK providers (Gemini, Anthropic, OpenAI), model and encrypted API
+  key. Every account must configure its own API Key; the removed
+  platform-owned option is never selectable or processed. The configuration
+  is saved through `PUT /api/payments/capi-config` using only the AI/reader
+  fields.
 - **Meta Pixel + Conversions API** (`/settings?tab=receipts`): three guided
   steps (Pixel/dataset ID → Conversions API access token → real connection
   test), plus approval and anti-fraud rules. Credentials stay server-side and
-  are never returned to the browser. A modular placeholder is reserved for the
-  future Meta Embedded Signup flow; it does not fake an OAuth connection.
+  are never returned to the browser.
 
 ## Flow
 
@@ -79,42 +80,46 @@ authenticity.
 
 ## AI providers and keys
 
-- Supported providers: `gemini`, `anthropic`, `openai` (BYOK key encrypted
-  with the existing `encryption.ts` helper), or `platform_default` using
-  server-side `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`
-  (priority Gemini → Anthropic → OpenAI).
+- Supported providers: `gemini`, `anthropic`, `openai` with the account's own
+  API key encrypted using the existing `encryption.ts` helper. There is no
+  platform-owned fallback key; server env keys are not used.
 - Default model IDs (verified in provider docs at implementation time):
   Gemini `gemini-3.8-flash`, Anthropic `claude-haiku-5-5`, OpenAI
   `gpt-6-luna`. Override per account with `ai_model`.
-- BYOK requires an explicit provider; it never consumes platform quota.
-- Platform quota is reserved atomically via `reserve_receipt_quota()`
-  (`FOR UPDATE`) only immediately before a provider call. Preflight errors
-  (invalid file, missing key/config, quota exhausted) do not consume quota.
-  Once a provider call is attempted (including timeout or a response that
-  later fails schema validation), the call counts against the platform quota.
+- Legacy platform-provider rows are treated as unconfigured (`ai_provider`
+  NULL after migration 072) and never processed with a server key. The user
+  must select Gemini, Anthropic or OpenAI and save an API key; the reader is
+  never active automatically without one.
+- Monthly limit: **5,000 receipts per month** for every account (`DEFAULT_MONTHLY_RECEIPT_LIMIT`
+  and migration 072). The quota is reserved atomically via
+  `reserve_receipt_quota()` (`FOR UPDATE`) immediately before a provider call
+  for all accounts, including BYOK. Preflight errors (invalid file, missing
+  key/config, quota exhausted) do not consume quota. Once a provider call is
+  attempted (including timeout or a response that later fails schema
+  validation), the call counts against the monthly quota. Monthly reset logic
+  is unchanged.
 - Image/PDF text is treated as untrusted data; the system prompt forbids
   following embedded instructions. Responses are validated with a strict Zod
   schema; malformed shapes produce a controlled error.
 
 ## Environment
 
-- Optional platform keys: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`,
-  `OPENAI_API_KEY` (server-side only, never `NEXT_PUBLIC_*`).
 - Optional timeout: `PAYMENTS_AI_TIMEOUT_MS` (default 30000).
 - Recovery cron: `AUTOMATION_CRON_SECRET` and schedule a pinger for
   `GET /api/payments/cron`.
-- Existing `ENCRYPTION_KEYS` / `ENCRYPTION_KEY` covers the new encrypted
-  columns; `scripts/reencrypt-secrets.mts` now rotates them too.
+- Existing `ENCRYPTION_KEYS` / `ENCRYPTION_KEY` covers the encrypted columns;
+  `scripts/reencrypt-secrets.mts` rotates them too.
 
 ## Manual configuration still required
 
-1. Apply `supabase/migrations/071_payment_receipts_and_capi.sql`.
+1. Apply `supabase/migrations/071_payment_receipts_and_capi.sql` and
+   `supabase/migrations/072_receipt_reader_byok_and_limit.sql`.
 2. Configure a Meta app with the permissions above, a Business Messaging
    Dataset (Pixel ID), and an access token; save them from
    `/settings?tab=receipts` (or `PUT /api/payments/capi-config`, encrypted at
    rest) and use the connection test backed by
    `POST /api/payments/capi-config/test`.
-3. Configure allowed receiver aliases/CBU/CVU, approval mode, currency and AI
-   provider/model/key in the UI (plan limits via the config API).
-4. Provision at least one platform AI key (unless every account uses BYOK).
+3. Configure allowed receiver aliases/CBU/CVU, approval mode, currency and a
+   BYOK AI provider/model/key in the UI (plan limits via the config API).
+4. Each account configures its own AI provider API Key under `/agents`.
 5. Schedule the protected `/api/payments/cron` endpoint.

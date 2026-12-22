@@ -2,17 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@app-messages';
+import esMessages from '../../../messages/es.json';
 
 import {
+  RECEIPT_AI_PROVIDERS,
   buildReceiptAiConfigPayload,
   getReceiptAiReaderStatus,
   resolveModelOnProviderChange,
   validateReceiptAiDraft,
 } from '@/lib/payments-ui/receipt-ai-meta';
+import type { CapiConfig } from '@/components/payments/types';
 
 import { ApiKeyCard } from './api-key-card';
 import { ModelConfigCard } from './model-config-card';
 import { ProviderSelectorCard } from './provider-selector-card';
+import { ReaderStatusCard } from './reader-status-card';
 import { ReceiptAiConfigView } from './receipt-ai-config-view';
 
 const auth = vi.hoisted(() => ({
@@ -25,15 +29,27 @@ vi.mock('@/hooks/use-auth', () => ({
   useAuth: () => auth,
 }));
 
-function render(node: React.ReactNode) {
+function render(
+  node: React.ReactNode,
+  locale: 'en' | 'es' = 'en',
+  catalogue: typeof messages = messages
+) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+    <NextIntlClientProvider
+      locale={locale}
+      messages={catalogue}
+      timeZone="UTC"
+    >
       {node}
     </NextIntlClientProvider>
   );
 }
 
 describe('receipt AI metadata helpers', () => {
+  it('offers only the three BYOK providers', () => {
+    expect(RECEIPT_AI_PROVIDERS).toEqual(['gemini', 'anthropic', 'openai']);
+  });
+
   it('suggests provider defaults without overwriting a custom model', () => {
     expect(resolveModelOnProviderChange('', 'gemini')).toBe('gemini-3.8-flash');
     expect(resolveModelOnProviderChange('gemini-3.8-flash', 'anthropic')).toBe(
@@ -42,7 +58,6 @@ describe('receipt AI metadata helpers', () => {
     expect(resolveModelOnProviderChange('my-custom-model', 'openai')).toBe(
       'my-custom-model'
     );
-    expect(resolveModelOnProviderChange('', 'platform_default')).toBe('');
   });
 
   it('derives the saved reader status from real config fields', () => {
@@ -50,7 +65,7 @@ describe('receipt AI metadata helpers', () => {
       getReceiptAiReaderStatus({
         configured: false,
         enabled: false,
-        ai_provider: 'platform_default',
+        ai_provider: null,
         hasAiApiKey: false,
       })
     ).toBe('unconfigured');
@@ -58,18 +73,34 @@ describe('receipt AI metadata helpers', () => {
       getReceiptAiReaderStatus({
         configured: true,
         enabled: true,
-        ai_provider: 'platform_default',
+        ai_provider: null,
         hasAiApiKey: false,
       })
-    ).toBe('active');
+    ).toBe('unconfigured');
     expect(
       getReceiptAiReaderStatus({
         configured: true,
         enabled: true,
-        ai_provider: 'platform_default',
+        ai_provider: null,
         hasAiApiKey: true,
       })
     ).toBe('unconfigured');
+    expect(
+      getReceiptAiReaderStatus({
+        configured: true,
+        enabled: true,
+        ai_provider: 'gemini',
+        hasAiApiKey: false,
+      })
+    ).toBe('unconfigured');
+    expect(
+      getReceiptAiReaderStatus({
+        configured: true,
+        enabled: true,
+        ai_provider: 'gemini',
+        hasAiApiKey: true,
+      })
+    ).toBe('active');
     expect(
       getReceiptAiReaderStatus({
         configured: true,
@@ -90,10 +121,10 @@ describe('receipt AI metadata helpers', () => {
     };
     expect(
       validateReceiptAiDraft(
-        { ...base, aiProvider: 'platform_default' },
-        { ai_provider: 'platform_default', hasAiApiKey: false }
+        { ...base, aiProvider: null },
+        { ai_provider: null, hasAiApiKey: false }
       )
-    ).toBeNull();
+    ).toBe('providerRequired');
     expect(
       validateReceiptAiDraft(base, {
         ai_provider: 'gemini',
@@ -114,23 +145,13 @@ describe('receipt AI metadata helpers', () => {
     ).toBe('apiKeyRequiredForProviderChange');
     expect(
       validateReceiptAiDraft(
-        { ...base, aiProvider: 'platform_default' },
-        { ai_provider: 'platform_default', hasAiApiKey: true }
-      )
-    ).toBe('storedKeyMustBeRemovedForPlatform');
-    expect(
-      validateReceiptAiDraft(
-        {
-          ...base,
-          aiProvider: 'platform_default',
-          clearAiApiKey: true,
-        },
-        { ai_provider: 'platform_default', hasAiApiKey: true }
+        { ...base, clearAiApiKey: true },
+        { ai_provider: 'gemini', hasAiApiKey: true }
       )
     ).toBeNull();
   });
 
-  it('builds minimal payloads and never mixes set and clear instructions', () => {
+  it('builds minimal payloads and pauses the reader when clearing the key', () => {
     const base = {
       enabled: true,
       aiProvider: 'gemini' as const,
@@ -169,7 +190,7 @@ describe('receipt AI metadata helpers', () => {
         clearAiApiKey: true,
       })
     ).toEqual({
-      enabled: true,
+      enabled: false,
       ai_provider: 'gemini',
       ai_model: 'gemini-3.8-flash',
       clear_ai_api_key: true,
@@ -177,20 +198,18 @@ describe('receipt AI metadata helpers', () => {
     expect(
       buildReceiptAiConfigPayload({
         ...base,
-        aiProvider: 'platform_default',
         aiModel: '',
-        apiKeyInput: 'sk-ignored',
       })
     ).toEqual({
       enabled: true,
-      ai_provider: 'platform_default',
+      ai_provider: 'gemini',
       ai_model: null,
     });
   });
 });
 
 describe('receipt AI page components', () => {
-  it('renders the four real providers with the selected one checked', () => {
+  it('renders only the three real BYOK providers with the selected one checked', () => {
     const html = render(
       <ProviderSelectorCard
         value="gemini"
@@ -199,12 +218,13 @@ describe('receipt AI page components', () => {
       />
     );
 
-    expect(html).toContain('WACRM Platform');
     expect(html).toContain('Google Gemini');
     expect(html).toContain('Anthropic Claude');
     expect(html).toContain('OpenAI');
-    expect(html).toContain('Consumes the quota included in your plan.');
     expect(html).toContain('aria-checked="true"');
+    expect(html).not.toContain('WACRM Platform');
+    expect(html).not.toContain('platform model');
+    expect(html).not.toContain('Modelo de la plataforma');
   });
 
   it('shows the selected provider and default model suggestion', () => {
@@ -218,9 +238,7 @@ describe('receipt AI page components', () => {
     );
 
     expect(html).toContain('Anthropic Claude');
-    expect(html).toContain(
-      'Default:'
-    );
+    expect(html).toContain('Default:');
     expect(html).toContain('claude-haiku-5-5');
   });
 
@@ -246,11 +264,11 @@ describe('receipt AI page components', () => {
     expect(html).not.toContain('sk-');
   });
 
-  it('hides BYOK inputs under platform_default but keeps explicit deletion', () => {
+  it('warns when the stored key belongs to another provider and supports deletion', () => {
     const html = render(
       <ApiKeyCard
-        provider="platform_default"
-        savedProvider="platform_default"
+        provider="openai"
+        savedProvider="gemini"
         hasStoredKey
         apiKeyInput=""
         clearPending={false}
@@ -261,10 +279,46 @@ describe('receipt AI page components', () => {
       />
     );
 
-    expect(html).toContain('uses the credentials configured by the platform');
-    expect(html).toContain('not deleted automatically');
+    expect(html).toContain('You changed provider');
     expect(html).toContain('Delete API key');
-    expect(html).not.toContain('id="reader-ai-api-key"');
+  });
+
+  it('shows monthly usage against 5,000 with local number formatting', () => {
+    const config: CapiConfig = {
+      configured: true,
+      enabled: true,
+      dataset_id: '1234567890',
+      test_event_code: null,
+      default_currency: 'ARS',
+      approval_mode: 'manual',
+      allowed_aliases: [],
+      max_receipt_age_hours: 24,
+      min_confidence_score: 0.75,
+      ai_provider: 'gemini',
+      ai_model: null,
+      plan_tier: 'free',
+      monthly_receipt_limit: 5000,
+      receipts_used_this_month: 0,
+      quota_reset_at: null,
+      hasAccessToken: true,
+      hasAiApiKey: true,
+      created_at: null,
+      updated_at: null,
+    };
+
+    const html = render(
+      <ReaderStatusCard
+        config={config}
+        enabled
+        saving={false}
+        onEnabledChange={() => {}}
+      />,
+      'es',
+      esMessages as unknown as typeof messages
+    );
+
+    expect(html).toContain('0 de 5.000 comprobantes procesados');
+    expect(html).toContain('aria-valuemax="5000"');
   });
 
   it('shows restricted access without the configuration form for non-admins', () => {
