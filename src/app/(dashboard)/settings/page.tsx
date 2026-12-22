@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -16,7 +16,6 @@ import { TemplateManager } from '@/components/settings/template-manager';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
 import { DealsSettings } from '@/components/settings/deals-settings';
-import { PaymentsSettings } from '@/components/settings/payments-settings';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
@@ -47,6 +46,11 @@ function SettingsPageInner() {
   const { defaultCurrency } = useAuth();
   const { mode } = useTheme();
   const t = useTranslations('Settings');
+
+  const legacyReceiptsTab = searchParams.get('tab') === 'receipts';
+  useEffect(() => {
+    if (legacyReceiptsTab) router.replace('/meta-capi');
+  }, [legacyReceiptsTab, router]);
 
   // The URL (`?tab=`) is the single source of truth for the active
   // section — deep-linkable, and it keeps the existing links in the
@@ -82,10 +86,11 @@ function SettingsPageInner() {
     fields: <FieldsAndTagsPanel />,
     inbox: <InboxSettings />,
     deals: <DealsSettings />,
-    receipts: <PaymentsSettings />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
   };
+
+  if (legacyReceiptsTab) return null;
 
   return (
     <div>

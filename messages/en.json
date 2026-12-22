@@ -27,7 +27,6 @@
     "broadcasts": "Broadcasts",
     "automations": "Automations",
     "flows": "Flows",
-    "aiAgents": "AI Agents",
     "settings": "Settings",
     "beta": "Beta",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
@@ -42,7 +41,8 @@
     "menuProfile": "Profile",
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
-    "receipts": "Receipts"
+    "receipts": "Receipts",
+    "metaPixelCapi": "Meta Pixel & CAPI"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -2025,8 +2025,7 @@
       "deals": "Deals & currency",
       "inbox": "Inbox",
       "members": "Team members",
-      "api": "API keys",
-      "receipts": "Meta Pixel & CAPI"
+      "api": "API keys"
     },
     "groups": {
       "account": "Account",
@@ -2216,81 +2215,6 @@
       "saveSuccess": "Reply time target updated",
       "loadFailed": "Couldn't load the reply time target"
     },
-    "aiConfig": {
-      "title": "Agent setup",
-      "description": "Bring your own OpenAI, Anthropic, or OpenAI-compatible API key. wacrm calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
-      "adminOnlyConfig": "Only admins and owners can change the AI configuration.",
-      "loadFailed": "Failed to load AI configuration",
-      "providerAndKey": "Provider & key",
-      "encryptionNotice": "Your key is encrypted at rest (AES-256-GCM) and never shown again after saving.",
-      "provider": "Provider",
-      "model": "Model",
-      "apiKey": "API key",
-      "testKey": "Test key",
-      "testSuccess": "Key works — the provider responded.",
-      "testRejected": "The provider rejected the request.",
-      "testNetworkError": "Could not reach the provider.",
-      "embeddingsKey": "Embeddings key",
-      "optionalSemanticSearch": "(optional — enables semantic knowledge-base search)",
-      "embeddingsHint": "An OpenAI key used only to embed your knowledge base (text-embedding-3-small){sameKeyText}. Leave blank to use keyword search instead. Clear it to turn semantic search off.",
-      "sameKeyText": " — can be the same key as above",
-      "behaviour": "Behaviour",
-      "behaviourDesc": "Tell the assistant about your business — products, tone, what it may and may not promise. This context feeds both drafts and auto-replies.",
-      "businessContext": "Business context & instructions",
-      "promptPlaceholder": "e.g. We are Acme, a coffee-equipment store. Be warm and concise. Never quote prices or delivery dates — hand off to a human for those.",
-      "enableAssistant": "Enable AI assistant",
-      "enableAssistantDesc": "Master switch. Turns on the “Draft with AI” button in the inbox.",
-      "autoReply": "Auto-reply to inbound messages",
-      "autoReplyDesc": "The bot answers new inbound messages automatically (only when no flow handles them and no agent is assigned). Hands off to a human when it can’t help.",
-      "maxAutoReplies": "Max auto-replies per conversation",
-      "maxAutoRepliesDesc": "After this many bot replies in one thread, the bot goes quiet.",
-      "handoffTo": "Hand off to",
-      "handoffToDesc": "When the bot can’t help — or hits the reply cap — it pauses and routes the chat here, with a short note on what happened.",
-      "handoffQueue": "Unassigned queue (any agent can pick it up)",
-      "remove": "Remove",
-      "save": "Save",
-      "missingModel": "Enter a model name.",
-      "missingApiKey": "Enter your API key.",
-      "saveSuccess": "AI assistant saved.",
-      "saveFailed": "Failed to save.",
-      "removeSuccess": "AI configuration removed.",
-      "removeFailed": "Failed to remove.",
-      "providerOpenAiCompatible": "OpenAI-compatible API",
-      "baseUrl": "Base URL",
-      "baseUrlHint": "Base URL for the OpenAI-compatible API, for example https://api.groq.com/openai/v1. /chat/completions is added automatically unless you include that path yourself.",
-      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API."
-    },
-    "aiKnowledge": {
-      "loadFailed": "Failed to load knowledge base",
-      "openFailed": "Failed to open document",
-      "titleContentRequired": "Title and content are required.",
-      "saveSuccessNew": "Document added.",
-      "saveSuccessUpdate": "Document updated.",
-      "saveFailed": "Failed to save.",
-      "removeSuccess": "Document removed.",
-      "removeFailed": "Failed to remove.",
-      "reindexSuccess": "Reindexed {count} document(s).",
-      "reindexFailed": "Reindex failed.",
-      "reindexWithFailures": "Reindexed {reindexed} of {total} document(s). {failedCount} failed: {titles}. Use Reindex to retry.",
-      "reindexKeywordOnly": "Reindexed {count} document(s), but {keywordOnlyCount} are searchable by keyword only (semantic indexing failed). Use Reindex to retry.",
-      "title": "Knowledge base",
-      "description": "Add FAQs, policies, or product details. The assistant retrieves the relevant pieces when drafting and auto-replying, so it can answer instead of handing off.{searchType}",
-      "semanticSearchOn": " Semantic search is on (embeddings key set).",
-      "keywordSearchOn": " Using keyword search — add an embeddings key above for semantic search.",
-      "noDocs": "No documents yet.",
-      "editDocTitle": "Title",
-      "editDocTitlePlaceholder": "e.g. Returns & refunds policy",
-      "editDocContent": "Content",
-      "editDocContentPlaceholder": "Paste the FAQ answer, policy text, or product details…",
-      "cancel": "Cancel",
-      "saveDoc": "Save document",
-      "addDoc": "Add document",
-      "reindex": "Reindex",
-      "reindexTooltip": "Re-embed all documents (e.g. after adding an embeddings key)",
-      "editDoc": "Edit",
-      "deleteDoc": "Delete",
-      "loading": "Loading…"
-    },
     "quickReplies": {
       "nameRequired": "Give the quick reply a name.",
       "saveError": "Couldn't save the quick reply.",
@@ -2312,8 +2236,8 @@
       "save": "Save"
     },
     "payments": {
-      "pageTitle": "Meta Pixel & Conversions API",
-      "pageDescription": "Connect your Meta Pixel and enable the Conversions API to send approved purchases. Approval rules decide which receipts become conversions.",
+      "pageTitle": "Meta Pixel & CAPI",
+      "pageDescription": "Connect your Meta Pixel and Conversions API and set up your Anthropic API key to analyze receipts automatically. Approval rules decide which receipts convert.",
       "restrictedTitle": "Restricted access",
       "restrictedDescription": "Only account administrators and owners can view and change the Meta CAPI and receipt settings.",
       "loadFailed": "Could not load the configuration.",
@@ -2432,6 +2356,24 @@
         "saveFailed": "Could not save the configuration.",
         "saveNetworkError": "Could not reach the server. Check your connection and try again.",
         "validationFailed": "Review the marked fields before saving."
+      },
+      "ai": {
+        "title": "Artificial intelligence for receipts",
+        "description": "WACRM uses Claude Haiku 5.5 to automatically analyze receipt images and files.",
+        "inputLabel": "Anthropic API Key",
+        "placeholder": "Enter your Anthropic API Key",
+        "replacePlaceholder": "Enter a new API Key to replace the current one",
+        "configured": "API key configured",
+        "notConfigured": "API key not configured",
+        "showKey": "Show API key",
+        "hideKey": "Hide API key",
+        "hint": "Used exclusively to analyze receipts.",
+        "storedHint": "The key is stored. Leave this field empty to keep it or enter a new one to replace it.",
+        "willReplace": "The API key will be replaced when you save.",
+        "willClear": "The API key will be deleted when you save and automatic processing will pause.",
+        "undoRemove": "Undo",
+        "remove": "Delete API key",
+        "encryptionNote": "The key is stored encrypted, is never shown again, and WACRM never exposes it in any response."
       }
     }
   },
@@ -2538,151 +2480,6 @@
     "emptyTitle": "No notifications yet",
     "emptyDesc": "You'll see an alert here when someone assigns you a conversation.",
     "unread": "Unread"
-  },
-  "Agents": {
-    "title": "Receipt reader with AI",
-    "description": "Configure the artificial intelligence model that will analyze receipts sent by your customers and automatically extract their data.",
-    "tabPlayground": "Playground",
-    "tabSetup": "Setup",
-    "tabUsage": "Usage",
-    "playground": {
-      "title": "Playground",
-      "subtitle": "— test replies as if you were a customer",
-      "reset": "Reset",
-      "emptyTitle": "Send a message to see how your agent would reply.",
-      "emptyDesc": "It uses your knowledge base and behaves exactly like the auto-reply bot — including handoff.",
-      "goToSetup": "Not set up yet? Go to Setup",
-      "handoff": "Would hand off to a human here",
-      "thinking": "Thinking…",
-      "placeholder": "Type a customer message…",
-      "notConfigured": "No agent configured yet — finish Setup first.",
-      "noReply": "Couldn't get a reply.",
-      "unreachable": "Couldn't reach the agent."
-    },
-    "usage": {
-      "title": "Token usage",
-      "description": "Tokens spent on your provider key by drafts and the auto-reply bot. Counts only — no message content is stored here.",
-      "window": "Last {days} days",
-      "loadFailed": "Failed to load usage",
-      "empty": "No AI usage in the last {days} days yet.",
-      "emptyHint": "This fills in as the assistant drafts and auto-replies.",
-      "totalTokens": "Total tokens",
-      "llmCalls": "LLM calls",
-      "autoReply": "Auto-reply",
-      "drafts": "Drafts",
-      "tokens": "Tokens",
-      "tokensPerDay": "Tokens per day",
-      "byModel": "By model",
-      "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
-      "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
-    },
-    "status": {
-      "active": "Active",
-      "paused": "Paused",
-      "unconfigured": "Not configured"
-    },
-    "header": {
-      "openReceipts": "View receipts",
-      "restrictedTitle": "Restricted access",
-      "restrictedDescription": "Only account administrators and owners can configure the AI used by the receipt reader.",
-      "loadFailed": "Could not load the configuration.",
-      "retry": "Try again",
-      "networkError": "Could not reach the server. Check your connection and try again.",
-      "loading": "Loading configuration…"
-    },
-    "statusCard": {
-      "title": "Reader status",
-      "description": "Enable the reader and check the monthly quota used to process receipts.",
-      "toggleLabel": "Automatic processing",
-      "toggleHint": "When active, the AI analyzes incoming receipts in the background.",
-      "pendingSave": "This change will be applied when you save.",
-      "metaRequired": "Before enabling the reader, connect Meta Pixel and the Conversions API.",
-      "metaRequiredLink": "Open Meta Pixel & CAPI settings",
-      "usageTitle": "Monthly usage",
-      "usageCount": "{used} of {limit} receipts processed",
-      "usageReset": "Quota resets on {date}",
-      "progressLabel": "Monthly receipt quota usage",
-      "aiRequired": "Before enabling the reader, choose a provider and configure your API Key."
-    },
-    "providerCard": {
-      "title": "AI provider",
-      "description": "Choose the AI provider to analyze receipts with your own API Key.",
-      "groupLabel": "AI provider",
-      "options": {
-        "gemini": {
-          "name": "Google Gemini",
-          "description": "Uses your own Google Gemini API key to analyze receipts."
-        },
-        "anthropic": {
-          "name": "Anthropic Claude",
-          "description": "Uses your own Anthropic Claude API key to analyze receipts."
-        },
-        "openai": {
-          "name": "OpenAI",
-          "description": "Uses your own OpenAI API key to analyze receipts."
-        }
-      },
-      "choiceHint": "The reader uses your own Gemini, Anthropic or OpenAI API Key. Each account processes receipts with its own credentials."
-    },
-    "modelCard": {
-      "title": "Selected model",
-      "description": "WACRM automatically selects the model for each provider. You do not need to configure identifiers.",
-      "recommendedLabel": "Model in use",
-      "descriptions": {
-        "gemini": "Multimodal reading of images and PDFs, with attention to visual detail.",
-        "anthropic": "Fast, precise extraction built for high-volume receipt processing.",
-        "openai": "Efficient model for reading images and returning structured data."
-      }
-    },
-    "apiKeyCard": {
-      "title": "Your API key",
-      "description": "Connect your own provider account to use your credentials when processing receipts.",
-      "stateConfigured": "API key configured",
-      "stateNone": "No API key",
-      "stateReplacing": "Replacing key",
-      "stateNew": "New key",
-      "stateDeleting": "Deleting key",
-      "inputLabel": "API key",
-      "placeholder": "Enter your API key",
-      "replacePlaceholder": "Enter a new API key to replace the current one",
-      "showKey": "Show API key",
-      "hideKey": "Hide API key",
-      "storedHint": "Leave this field blank to keep the current key. Enter a new key to replace it.",
-      "newKeyHint": "Enter your {provider} API key.",
-      "encryptionNote": "The key is stored encrypted and used exclusively to analyze receipts. It is never shown again after saving.",
-      "willReplaceOnSave": "The key will be replaced when you save the configuration.",
-      "willDeleteOnSave": "The key will be deleted when you save the configuration.",
-      "providerChangeHint": "You changed provider. Enter an API key for the new provider to replace the stored one.",
-      "delete": "Delete API key",
-      "deleteTitle": "Delete API key",
-      "deleteDescription": "The API key will be removed when saving and the reader will pause if it was active. This action cannot be undone.",
-      "cancel": "Cancel",
-      "deleteConfirm": "Delete API key",
-      "undoDelete": "Undo"
-    },
-    "saveCard": {
-      "title": "Save configuration",
-      "description": "Changes apply only to the reader's AI settings and status. Receipt and Meta CAPI configuration stays untouched.",
-      "unsaved": "Unsaved changes",
-      "saved": "No pending changes",
-      "justSaved": "Configuration saved",
-      "discard": "Discard changes",
-      "save": "Save configuration",
-      "saving": "Saving…",
-      "saveSuccess": "Configuration saved.",
-      "saveFailed": "Could not save the configuration.",
-      "networkError": "Could not reach the server. Check your connection and try again."
-    },
-    "errors": {
-      "apiKeyRequired": "Enter an API key for the selected provider.",
-      "apiKeyRequiredForProviderChange": "You changed provider. Enter an API key for the new provider.",
-      "providerRequired": "Choose an AI provider (Gemini, Anthropic or OpenAI)."
-    },
-    "setup": {
-      "title": "Provider and model",
-      "description": "Choose the provider and enter your own API Key to analyze receipts.",
-      "selectProviderNotice": "Choose Gemini, Anthropic or OpenAI and enter your API Key to configure the reader."
-    }
   },
   "Interactive": {
     "replyButtons": "Reply buttons",
@@ -3308,7 +3105,7 @@
         "duplicate": "Duplicate check",
         "duplicateDesc": "The file hash and operation ID are compared against existing receipts.",
         "ai": "AI reading",
-        "aiDesc": "The selected model extracts amount, currency, sender, receiver, date and operation ID.",
+        "aiDesc": "Claude Haiku 5.5 extracts the amount, currency, sender, receiver, date and operation ID.",
         "fraud": "Anti-fraud validation",
         "fraudDesc": "Aliases, age, confidence and visual tampering signals are checked against your rules.",
         "review": "Review or approval",
@@ -3443,6 +3240,29 @@
     "inbox": {
       "sectionLabel": "Conversation receipts",
       "title": "Receipts"
+    },
+    "reader": {
+      "title": "Automatic processing",
+      "description": "Receipts sent by your customers will be analyzed automatically to verify authenticity and extract payment details.",
+      "active": "Active",
+      "paused": "Paused",
+      "toggleLabel": "Automatic processing",
+      "activeHint": "New receipts will be analyzed automatically.",
+      "pausedHint": "New receipts will not be analyzed until you enable it.",
+      "enabledToast": "Automatic processing enabled.",
+      "pausedToast": "Automatic processing paused.",
+      "toggleError": "Could not update automatic processing.",
+      "networkError": "Could not connect to the server. Check your connection and try again.",
+      "loadFailed": "Could not load the automatic processing status.",
+      "retry": "Retry",
+      "missingConfig": "To enable automatic processing, complete your Anthropic API Key and Meta credentials.",
+      "configureLink": "Go to Meta Pixel & CAPI",
+      "usageTitle": "Monthly usage",
+      "usageCount": "{used} / {limit} receipts",
+      "usageReset": "Usage resets automatically at the start of each month.",
+      "progressLabel": "Monthly receipt usage",
+      "nearLimit": "You are approaching the monthly receipt limit.",
+      "limitReached": "You reached the monthly limit. Processing will resume when the quota renews."
     }
   },
   "PaymentsErrors": {

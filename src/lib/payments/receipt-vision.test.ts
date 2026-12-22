@@ -61,12 +61,6 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
-function geminiSuccess(raw: unknown) {
-  return jsonResponse({
-    candidates: [{ content: { parts: [{ text: JSON.stringify(raw) }] } }],
-  })
-}
-
 function anthropicSuccess(raw: unknown) {
   return jsonResponse({
     content: [
@@ -76,13 +70,6 @@ function anthropicSuccess(raw: unknown) {
         input: raw,
       },
     ],
-  })
-}
-
-function openaiSuccess(raw: unknown) {
-  return jsonResponse({
-    status: 'completed',
-    output_text: JSON.stringify(raw),
   })
 }
 
@@ -196,63 +183,6 @@ describe('normalization helpers', () => {
   })
 })
 
-describe('analyzeReceiptDocument — Gemini', () => {
-  it('extracts valid data, normalizes amount/date/currency and sends a structured request', async () => {
-    const raw = validRaw({
-      amount: '1.234,56',
-      currency: 'ars',
-      receipt_datetime: '20/12/2026 15:30',
-    })
-    const fetchMock = vi.fn(async () => geminiSuccess(raw))
-    const result = await analyzeReceiptDocument({
-      buffer: JPEG,
-      mimeType: 'image/jpeg',
-      provider: 'gemini',
-      model: 'gemini-custom',
-      apiKey: 'gemini-key',
-      fetchImpl: fetchMock as unknown as typeof fetch,
-    })
-
-    expect(result.extraction).toMatchObject({
-      isReceipt: true,
-      amount: 1234.56,
-      currency: 'ARS',
-      receiverAliasOrCbu: 'casino.demo',
-      operationId: 'OP-123456',
-      receiptDatetime: '2026-12-20T18:30:00.000Z',
-      confidenceScore: 0.95,
-    })
-    expect(result.extraction.visualTamperingFlags).toEqual([])
-    expect(result.rawResponse).toEqual(raw)
-
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toContain('gemini-custom:generateContent')
-    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('gemini-key')
-    const body = JSON.parse(String(init.body))
-    expect(body.contents[0].parts[0].inlineData.mimeType).toBe('image/jpeg')
-    expect(body.contents[0].parts[0].inlineData.data).toBe(JPEG.toString('base64'))
-    expect(body.generationConfig.responseMimeType).toBe('application/json')
-    expect(body.generationConfig.responseSchema).toBeTruthy()
-    expect(body.systemInstruction.parts[0].text).toMatch(/DATOS NO CONFIABLES/i)
-  })
-
-  it('handles PDF inlineData', async () => {
-    const fetchMock = vi.fn(async () => geminiSuccess(validRaw()))
-    await analyzeReceiptDocument({
-      buffer: PDF,
-      mimeType: 'application/pdf',
-      provider: 'gemini',
-      model: 'gemini-helium',
-      apiKey: 'k',
-      fetchImpl: fetchMock as unknown as typeof fetch,
-    })
-    const body = JSON.parse(
-      String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body),
-    )
-    expect(body.contents[0].parts[0].inlineData.mimeType).toBe('application/pdf')
-  })
-})
-
 describe('analyzeReceiptDocument — Anthropic', () => {
   it('uses tool_use structured output with image and PDF blocks', async () => {
     const fetchMock = vi.fn(async () => anthropicSuccess(validRaw()))
@@ -269,6 +199,8 @@ describe('analyzeReceiptDocument — Anthropic', () => {
     expect(url).toBe('https://api.anthropic.com/v1/messages')
     expect((init.headers as Record<string, string>)['x-api-key']).toBe('anthropic-key')
     const body = JSON.parse(String(init.body))
+    expect(body.model).toBe('claude-haiku-5-5')
+    expect(body.tools[0].input_schema).toBeTruthy()
     expect(body.tool_choice).toEqual({ type: 'tool', name: 'record_receipt_analysis' })
     expect(body.messages[0].content[0]).toMatchObject({
       type: 'image',
@@ -294,73 +226,39 @@ describe('analyzeReceiptDocument — Anthropic', () => {
   })
 })
 
-describe('analyzeReceiptDocument — OpenAI', () => {
-  it('uses the Responses API with json_schema structured output', async () => {
-    const fetchMock = vi.fn(async () => openaiSuccess(validRaw()))
-    const result = await analyzeReceiptDocument({
-      buffer: JPEG,
-      mimeType: 'image/jpeg',
-      provider: 'openai',
-      model: 'gpt-6-luna',
-      apiKey: 'openai-key',
-      fetchImpl: fetchMock as unknown as typeof fetch,
-    })
-    expect(result.extraction.isReceipt).toBe(true)
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe('https://api.openai.com/v1/responses')
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer openai-key')
-    const body = JSON.parse(String(init.body))
-    expect(body.model).toBe('gpt-6-luna')
-    expect(body.text.format).toMatchObject({
-      type: 'json_schema',
-      name: 'receipt_extraction',
-      strict: true,
-    })
-    expect(body.input[1].content[0]).toMatchObject({ type: 'input_image' })
-  })
-
-  it('uses input_file for PDFs and parses output content arrays', async () => {
-    const fetchMock = vi.fn(async () =>
-      jsonResponse({
-        status: 'completed',
-        output: [
-          {
-            type: 'message',
-            content: [{ type: 'output_text', text: JSON.stringify(validRaw()) }],
-          },
-        ],
-      }),
-    )
-    await analyzeReceiptDocument({
-      buffer: PDF,
-      mimeType: 'application/pdf',
-      provider: 'openai',
-      model: 'gpt-6-luna',
-      apiKey: 'k',
-      fetchImpl: fetchMock as unknown as typeof fetch,
-    })
-    const body = JSON.parse(
-      String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body),
-    )
-    expect(body.input[1].content[0]).toMatchObject({
-      type: 'input_file',
-      filename: 'receipt.pdf',
-    })
-  })
-})
-
 describe('analyzeReceiptDocument — errors & data quality', () => {
   const base = {
     buffer: JPEG,
     mimeType: 'image/jpeg',
-    provider: 'gemini' as const,
-    model: 'gemini-helium',
+    provider: 'anthropic' as const,
+    model: 'claude-haiku-5-5',
     apiKey: 'key',
   }
 
+  it('rejects removed providers before calling fetch', async () => {
+    const fetchMock = vi.fn()
+    await expect(
+      analyzeReceiptDocument({
+        ...base,
+        provider: 'gemini' as unknown as 'anthropic',
+        model: 'gemini-helium',
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ code: 'provider_not_configured' })
+    await expect(
+      analyzeReceiptDocument({
+        ...base,
+        provider: 'openai' as unknown as 'anthropic',
+        model: 'gpt-6-luna',
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ code: 'provider_not_configured' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('recognizes an image that is not a receipt', async () => {
     const fetchMock = vi.fn(async () =>
-      geminiSuccess(
+      anthropicSuccess(
         validRaw({
           is_receipt: false,
           amount: null,
@@ -405,7 +303,7 @@ describe('analyzeReceiptDocument — errors & data quality', () => {
         operation_id: 'absent',
       },
     })
-    const fetchMock = vi.fn(async () => geminiSuccess(raw))
+    const fetchMock = vi.fn(async () => anthropicSuccess(raw))
     const result = await analyzeReceiptDocument({
       ...base,
       fetchImpl: fetchMock as unknown as typeof fetch,
@@ -415,30 +313,30 @@ describe('analyzeReceiptDocument — errors & data quality', () => {
     expect(result.extraction.fieldStatus.operation_id).toBe('absent')
   })
 
-  it('rejects malformed responses (missing fields / wrong types / invalid JSON)', async () => {
+  it('rejects malformed responses (missing fields / wrong types / missing tool)', async () => {
     const missing = vi.fn(async () =>
-      geminiSuccess({ ...validRaw(), field_status: undefined }),
+      anthropicSuccess({ ...validRaw(), field_status: undefined }),
     )
     await expect(
       analyzeReceiptDocument({ ...base, fetchImpl: missing as unknown as typeof fetch }),
     ).rejects.toMatchObject({ code: 'malformed_response' })
 
     const wrongType = vi.fn(async () =>
-      geminiSuccess({ ...validRaw(), is_receipt: 'yes' }),
+      anthropicSuccess({ ...validRaw(), is_receipt: 'yes' }),
     )
     await expect(
       analyzeReceiptDocument({ ...base, fetchImpl: wrongType as unknown as typeof fetch }),
     ).rejects.toMatchObject({ code: 'malformed_response' })
 
-    const badJson = vi.fn(async () =>
-      jsonResponse({ candidates: [{ content: { parts: [{ text: '{nope' }] } }] }),
+    const missingTool = vi.fn(async () =>
+      jsonResponse({ content: [{ type: 'text', text: 'hola' }] }),
     )
     await expect(
-      analyzeReceiptDocument({ ...base, fetchImpl: badJson as unknown as typeof fetch }),
+      analyzeReceiptDocument({ ...base, fetchImpl: missingTool as unknown as typeof fetch }),
     ).rejects.toMatchObject({ code: 'malformed_response' })
   })
 
-  it('maps timeout, invalid key and provider 5xx errors', async () => {
+  it('maps timeout, invalid key, rate limit and provider 5xx errors', async () => {
     const timeout = vi.fn(async () => {
       throw Object.assign(new Error('timed out'), { name: 'TimeoutError' })
     })
@@ -447,11 +345,18 @@ describe('analyzeReceiptDocument — errors & data quality', () => {
     ).rejects.toMatchObject({ code: 'timeout', retryable: true })
 
     const invalidKey = vi.fn(async () =>
-      jsonResponse({ error: { message: 'API key not valid' } }, 400),
+      jsonResponse({ error: { message: 'invalid x-api-key' } }, 401),
     )
     await expect(
       analyzeReceiptDocument({ ...base, fetchImpl: invalidKey as unknown as typeof fetch }),
     ).rejects.toMatchObject({ code: 'invalid_key', retryable: false })
+
+    const rateLimited = vi.fn(async () =>
+      jsonResponse({ error: { message: 'rate limit' } }, 429),
+    )
+    await expect(
+      analyzeReceiptDocument({ ...base, fetchImpl: rateLimited as unknown as typeof fetch }),
+    ).rejects.toMatchObject({ code: 'rate_limited', retryable: true })
 
     const serverError = vi.fn(async () =>
       jsonResponse({ error: { message: 'overloaded' } }, 503),
@@ -467,6 +372,13 @@ describe('analyzeReceiptDocument — errors & data quality', () => {
       analyzeReceiptDocument({
         ...base,
         apiKey: '',
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ code: 'provider_not_configured' })
+    await expect(
+      analyzeReceiptDocument({
+        ...base,
+        model: '  ',
         fetchImpl: fetchMock as unknown as typeof fetch,
       }),
     ).rejects.toMatchObject({ code: 'provider_not_configured' })
@@ -489,7 +401,7 @@ describe('analyzeReceiptDocument — errors & data quality', () => {
       ],
       confidence_score: 0.6,
     })
-    const fetchMock = vi.fn(async () => geminiSuccess(raw))
+    const fetchMock = vi.fn(async () => anthropicSuccess(raw))
     const result = await analyzeReceiptDocument({
       ...base,
       fetchImpl: fetchMock as unknown as typeof fetch,
@@ -520,94 +432,4 @@ describe('buildReceiptExtraction', () => {
     expect(extraction.receiptDatetime).toBeNull()
     expect(extraction.rawReceiptDatetime).toBe('bad-date')
   })
-})
-
-describe('analyzeReceiptDocument — provider parity', () => {
-  const providers = [
-    { provider: 'gemini' as const, model: 'gemini-helium', success: geminiSuccess },
-    { provider: 'anthropic' as const, model: 'claude-haiku-5-5', success: anthropicSuccess },
-    { provider: 'openai' as const, model: 'gpt-6-luna', success: openaiSuccess },
-  ]
-
-  it.each(providers)(
-    '$provider sends a schema-constrained image request and validates the response',
-    async ({ provider, model, success }) => {
-      const fetchMock = vi.fn(async () => success(validRaw()))
-      await analyzeReceiptDocument({
-        buffer: JPEG,
-        mimeType: 'image/jpeg',
-        provider,
-        model,
-        apiKey: 'provider-key',
-        fetchImpl: fetchMock as unknown as typeof fetch,
-      })
-      const body = JSON.parse(
-        String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body),
-      )
-      if (provider === 'gemini') {
-        expect(body.generationConfig.responseSchema).toBeTruthy()
-      } else if (provider === 'anthropic') {
-        expect(body.tools[0].input_schema).toBeTruthy()
-      } else {
-        expect(body.text.format).toMatchObject({
-          type: 'json_schema',
-          strict: true,
-        })
-      }
-    },
-  )
-
-  it.each(providers)(
-    '$provider maps auth, rate limit, timeout, unavailable and invalid request errors',
-    async ({ provider, model }) => {
-      const base = {
-        buffer: JPEG,
-        mimeType: 'image/jpeg',
-        provider,
-        model,
-        apiKey: 'provider-key',
-      }
-      const run = (fetchImpl: typeof fetch) =>
-        analyzeReceiptDocument({ ...base, fetchImpl })
-
-      await expect(
-        run(vi.fn(async () => jsonResponse({ error: { message: 'bad key' } }, 401)) as unknown as typeof fetch),
-      ).rejects.toMatchObject({ code: 'invalid_key', retryable: false })
-      await expect(
-        run(vi.fn(async () => jsonResponse({ error: { message: 'rate limit' } }, 429)) as unknown as typeof fetch),
-      ).rejects.toMatchObject({ code: 'rate_limited', retryable: true })
-      await expect(
-        run(
-          vi.fn(async () => {
-            throw Object.assign(new Error('timed out'), { name: 'TimeoutError' })
-          }) as unknown as typeof fetch,
-        ),
-      ).rejects.toMatchObject({ code: 'timeout', retryable: true })
-      await expect(
-        run(vi.fn(async () => jsonResponse({ error: { message: 'overloaded' } }, 503)) as unknown as typeof fetch),
-      ).rejects.toMatchObject({ code: 'provider_unavailable', retryable: true })
-      await expect(
-        run(vi.fn(async () => jsonResponse({ error: { message: 'model not found' } }, 404)) as unknown as typeof fetch),
-      ).rejects.toMatchObject({ code: 'invalid_request', retryable: false })
-    },
-  )
-
-  it.each(providers)(
-    '$provider rejects incomplete structured responses through the strict Zod schema',
-    async ({ provider, model, success }) => {
-      const fetchMock = vi.fn(async () =>
-        success(validRaw({ field_status: undefined })),
-      )
-      await expect(
-        analyzeReceiptDocument({
-          buffer: JPEG,
-          mimeType: 'image/jpeg',
-          provider,
-          model,
-          apiKey: 'provider-key',
-          fetchImpl: fetchMock as unknown as typeof fetch,
-        }),
-      ).rejects.toMatchObject({ code: 'malformed_response' })
-    },
-  )
 })

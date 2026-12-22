@@ -692,7 +692,7 @@ export function makeReceiptConfig(overrides: Row = {}): Row {
     allowed_aliases: [],
     max_receipt_age_hours: 24,
     min_confidence_score: 0.75,
-    ai_provider: 'openai',
+    ai_provider: 'anthropic',
     ai_model: null,
     ai_api_key_encrypted: 'seed-ai-key',
     plan_tier: 'free',

@@ -42,6 +42,7 @@ import type { ReceiptStatus } from '@/lib/payments/types';
 
 import { PaymentsFailureAlert } from './payments-failure-alert';
 import { ReceiptCard } from './receipt-card';
+import { ReceiptReaderPanel } from './receipt-reader-panel';
 import { ReceiptReviewDialogs } from './receipt-review-dialogs';
 import {
   RECEIPT_FILTERS,
@@ -555,6 +556,8 @@ export function ReceiptsView() {
             </Button>
           </div>
         </div>
+
+        <ReceiptReaderPanel />
 
         <div className="flex flex-col gap-2">
           <div

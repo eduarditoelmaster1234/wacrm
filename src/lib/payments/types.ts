@@ -19,7 +19,7 @@ export const BLOCKING_OPERATION_STATUSES: readonly ReceiptStatus[] = [
   'suspect_fake',
 ] as const
 
-export type ReceiptAiProvider = 'gemini' | 'anthropic' | 'openai'
+export type ReceiptAiProvider = 'anthropic'
 export type ConfigAiProvider = ReceiptAiProvider
 export type ApprovalMode = 'auto' | 'manual'
 

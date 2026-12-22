@@ -27,7 +27,6 @@
     "broadcasts": "Disparos",
     "automations": "Automações",
     "flows": "Fluxos",
-    "aiAgents": "Agentes de IA",
     "settings": "Configurações",
     "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversa não lida} other {conversas não lidas}}",
@@ -42,7 +41,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "receipts": "Comprovantes"
+    "receipts": "Comprovantes",
+    "metaPixelCapi": "Meta Pixel e CAPI"
   },
   "Header": {
     "dashboard": "Painel",
@@ -418,7 +418,7 @@
       "document": "Documento",
       "voiceNote": "Mensagem de voz",
       "sendTemplate": "Enviar modelo",
-      "aiNotConfigured": "A IA ainda não está configurada — ative-a em Agentes de IA → Configuração.",
+      "aiNotConfigured": "A IA ainda não está configurada.",
       "draftFailed": "Não foi possível redigir uma resposta.",
       "draftEmpty": "O assistente não retornou uma resposta.",
       "aiUnreachable": "Não foi possível conectar ao assistente de IA.",
@@ -2025,8 +2025,7 @@
       "deals": "Negócios e moeda",
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
-      "api": "Chaves de API",
-      "receipts": "Meta Pixel e CAPI"
+      "api": "Chaves de API"
     },
     "groups": {
       "account": "Conta",
@@ -2216,81 +2215,6 @@
       "saveSuccess": "Meta de tempo de resposta atualizada",
       "loadFailed": "Não foi possível carregar a meta de tempo de resposta"
     },
-    "aiConfig": {
-      "title": "Configuração do agente",
-      "description": "Use sua própria chave da OpenAI, Anthropic ou de uma API compatível com OpenAI. O wacrm acessa o provedor diretamente com sua chave — sem cobrança de IA por usuário, e seus dados continuam sob seu controle. Essa configuração é usada nas respostas redigidas por IA na caixa de entrada, no bot de resposta automática e na Área de testes.",
-      "adminOnlyConfig": "Somente administradores e proprietários podem alterar a configuração de IA.",
-      "loadFailed": "Falha ao carregar a configuração de IA",
-      "providerAndKey": "Provedor e chave",
-      "encryptionNotice": "Sua chave é criptografada em repouso (AES-256-GCM) e nunca é exibida novamente depois de salva.",
-      "provider": "Provedor",
-      "model": "Modelo",
-      "apiKey": "Chave de API",
-      "testKey": "Testar chave",
-      "testSuccess": "A chave funciona — o provedor respondeu.",
-      "testRejected": "O provedor rejeitou a solicitação.",
-      "testNetworkError": "Não foi possível conectar ao provedor.",
-      "embeddingsKey": "Chave de embeddings",
-      "optionalSemanticSearch": "(opcional — habilita a busca semântica na base de conhecimento)",
-      "embeddingsHint": "Uma chave da OpenAI usada apenas para gerar embeddings da sua base de conhecimento (text-embedding-3-small){sameKeyText}. Deixe em branco para usar busca por palavras-chave. Apague-a para desativar a busca semântica.",
-      "sameKeyText": " — pode ser a mesma chave acima",
-      "behaviour": "Comportamento",
-      "behaviourDesc": "Conte ao assistente sobre o seu negócio — produtos, tom, o que ele pode e não pode prometer. Este contexto alimenta tanto os rascunhos quanto as respostas automáticas.",
-      "businessContext": "Contexto do negócio e instruções",
-      "promptPlaceholder": "ex.: Somos a Acme, uma loja de equipamentos para café. Seja cordial e conciso. Nunca informe preços ou prazos de entrega — encaminhe para um humano nesses casos.",
-      "enableAssistant": "Ativar assistente de IA",
-      "enableAssistantDesc": "Controle geral. Ativa o botão “Redigir uma resposta com IA” na caixa de entrada.",
-      "autoReply": "Responder automaticamente a mensagens recebidas",
-      "autoReplyDesc": "O bot responde automaticamente a novas mensagens recebidas (apenas quando nenhum fluxo as trata e nenhum agente está atribuído). Transfere para um humano quando não consegue ajudar.",
-      "maxAutoReplies": "Máximo de respostas automáticas por conversa",
-      "maxAutoRepliesDesc": "Após esta quantidade de respostas do bot em uma mesma conversa, o bot fica em silêncio.",
-      "handoffTo": "Transferir para",
-      "handoffToDesc": "Quando o bot não consegue ajudar — ou atinge o limite de respostas — ele pausa e encaminha a conversa para aqui, com uma breve nota do que aconteceu.",
-      "handoffQueue": "Fila sem atribuição (qualquer agente pode assumir)",
-      "remove": "Remover",
-      "save": "Salvar",
-      "missingModel": "Informe o nome de um modelo.",
-      "missingApiKey": "Informe sua chave de API.",
-      "saveSuccess": "Assistente de IA salvo.",
-      "saveFailed": "Falha ao salvar.",
-      "removeSuccess": "Configuração de IA removida.",
-      "removeFailed": "Falha ao remover.",
-      "providerOpenAiCompatible": "API compatível com OpenAI",
-      "baseUrl": "URL base",
-      "baseUrlHint": "URL base da API compatível com OpenAI, por exemplo https://api.groq.com/openai/v1. O caminho /chat/completions é adicionado automaticamente, a menos que você informe esse caminho.",
-      "missingBaseUrl": "Informe a URL base da API compatível com OpenAI."
-    },
-    "aiKnowledge": {
-      "loadFailed": "Falha ao carregar a base de conhecimento",
-      "openFailed": "Falha ao abrir o documento",
-      "titleContentRequired": "Título e conteúdo são obrigatórios.",
-      "saveSuccessNew": "Documento adicionado.",
-      "saveSuccessUpdate": "Documento atualizado.",
-      "saveFailed": "Falha ao salvar.",
-      "removeSuccess": "Documento removido.",
-      "removeFailed": "Falha ao remover.",
-      "reindexSuccess": "{count} documento(s) reindexado(s).",
-      "reindexFailed": "Falha ao reindexar.",
-      "reindexWithFailures": "{reindexed} de {total} documento(s) reindexado(s). {failedCount} falharam: {titles}. Use Reindexar para tentar novamente.",
-      "reindexKeywordOnly": "{count} documento(s) reindexado(s), mas {keywordOnlyCount} só podem ser encontrados por palavra-chave (a indexação semântica falhou). Use Reindexar para tentar novamente.",
-      "title": "Base de conhecimento",
-      "description": "Adicione FAQs, políticas ou detalhes de produtos. O assistente recupera os trechos relevantes ao redigir e responder automaticamente, para responder em vez de transferir.{searchType}",
-      "semanticSearchOn": " A busca semântica está ativa (chave de embeddings definida).",
-      "keywordSearchOn": " Usando busca por palavras-chave — adicione uma chave de embeddings na configuração do agente para habilitar a busca semântica.",
-      "noDocs": "Nenhum documento ainda.",
-      "editDocTitle": "Título",
-      "editDocTitlePlaceholder": "ex.: Política de trocas e devoluções",
-      "editDocContent": "Conteúdo",
-      "editDocContentPlaceholder": "Cole a resposta da FAQ, o texto da política ou os detalhes do produto…",
-      "cancel": "Cancelar",
-      "saveDoc": "Salvar documento",
-      "addDoc": "Adicionar documento",
-      "reindex": "Reindexar",
-      "reindexTooltip": "Gerar novamente os embeddings de todos os documentos (ex.: após adicionar uma chave de embeddings)",
-      "editDoc": "Editar",
-      "deleteDoc": "Excluir",
-      "loading": "Carregando…"
-    },
     "quickReplies": {
       "nameRequired": "Dê um nome à resposta rápida.",
       "saveError": "Não foi possível salvar a resposta rápida.",
@@ -2312,8 +2236,8 @@
       "save": "Salvar"
     },
     "payments": {
-      "pageTitle": "Meta Pixel e Conversions API",
-      "pageDescription": "Conecte seu Meta Pixel e ative a Conversions API para enviar compras aprovadas. As regras de aprovação definem quais comprovantes se tornam conversões.",
+      "pageTitle": "Meta Pixel e CAPI",
+      "pageDescription": "Conecte seu Meta Pixel e Conversions API e configure sua API Key da Anthropic para analisar comprovantes automaticamente. As regras de aprovação definem quais comprovantes são convertidos.",
       "restrictedTitle": "Acesso restrito",
       "restrictedDescription": "Somente administradores e proprietários da conta podem ver e alterar as configurações de Meta CAPI e comprovantes.",
       "loadFailed": "Não foi possível carregar a configuração.",
@@ -2432,6 +2356,24 @@
         "saveFailed": "Não foi possível salvar a configuração.",
         "saveNetworkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
         "validationFailed": "Revise os campos marcados antes de salvar."
+      },
+      "ai": {
+        "title": "Inteligência artificial para comprovantes",
+        "description": "O WACRM usa Claude Haiku 5.5 para analisar automaticamente imagens e arquivos de comprovantes.",
+        "inputLabel": "API Key da Anthropic",
+        "placeholder": "Digite sua API Key da Anthropic",
+        "replacePlaceholder": "Digite uma nova API Key para substituir a atual",
+        "configured": "API Key configurada",
+        "notConfigured": "API Key não configurada",
+        "showKey": "Mostrar API Key",
+        "hideKey": "Ocultar API Key",
+        "hint": "Usada exclusivamente para analisar comprovantes.",
+        "storedHint": "A chave está salva. Deixe o campo vazio para mantê-la ou digite uma nova para substituí-la.",
+        "willReplace": "A API Key será substituída ao salvar.",
+        "willClear": "A API Key será removida ao salvar e o processamento automático será pausado.",
+        "undoRemove": "Desfazer",
+        "remove": "Excluir API Key",
+        "encryptionNote": "A chave é armazenada criptografada, nunca é exibida novamente e o WACRM não a expõe em nenhuma resposta."
       }
     }
   },
@@ -2538,151 +2480,6 @@
     "emptyTitle": "Nenhuma notificação ainda",
     "emptyDesc": "Você verá um alerta aqui quando alguém atribuir uma conversa a você.",
     "unread": "Não lidas"
-  },
-  "Agents": {
-    "title": "Leitor de comprovantes com IA",
-    "description": "Configure o modelo de inteligência artificial que analisará os comprovantes enviados pelos seus clientes e extrairá automaticamente seus dados.",
-    "tabPlayground": "Área de testes",
-    "tabSetup": "Configuração",
-    "tabUsage": "Uso",
-    "playground": {
-      "title": "Área de testes",
-      "subtitle": "— teste respostas como se você fosse um cliente",
-      "reset": "Reiniciar",
-      "emptyTitle": "Envie uma mensagem para ver como seu agente responderia.",
-      "emptyDesc": "Ele usa sua base de conhecimento e se comporta exatamente como o bot de resposta automática — inclusive na transferência.",
-      "goToSetup": "Ainda não configurou? Vá para Configuração",
-      "handoff": "Aqui a conversa seria transferida para um atendente",
-      "thinking": "Pensando…",
-      "placeholder": "Digite uma mensagem de cliente…",
-      "notConfigured": "Nenhum agente configurado ainda — conclua a Configuração primeiro.",
-      "noReply": "Não foi possível obter uma resposta.",
-      "unreachable": "Não foi possível conectar ao agente."
-    },
-    "usage": {
-      "title": "Uso de tokens",
-      "description": "Tokens gastos com a chave do seu provedor por rascunhos e pelo bot de resposta automática. Apenas contagens — nenhum conteúdo de mensagem é armazenado aqui.",
-      "window": "Últimos {days} dias",
-      "loadFailed": "Falha ao carregar o uso",
-      "empty": "Nenhum uso de IA nos últimos {days} dias ainda.",
-      "emptyHint": "Isto é preenchido conforme o assistente redige e responde automaticamente.",
-      "totalTokens": "Total de tokens",
-      "llmCalls": "Chamadas ao LLM",
-      "autoReply": "Resposta automática",
-      "drafts": "Rascunhos",
-      "tokens": "Tokens",
-      "tokensPerDay": "Tokens por dia",
-      "byModel": "Por modelo",
-      "modelCalls": "{tokens} tok · {count, plural, =1 {# chamada} other {# chamadas}}",
-      "partialWindow": "Exibindo uma janela parcial — o uso é alto o suficiente para que apenas os registros mais recentes sejam resumidos aqui."
-    },
-    "status": {
-      "active": "Ativo",
-      "paused": "Pausado",
-      "unconfigured": "Não configurado"
-    },
-    "header": {
-      "openReceipts": "Ver comprovantes",
-      "restrictedTitle": "Acesso restrito",
-      "restrictedDescription": "Somente administradores e proprietários da conta podem configurar a IA do leitor de comprovantes.",
-      "loadFailed": "Não foi possível carregar a configuração.",
-      "retry": "Tentar novamente",
-      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
-      "loading": "Carregando configuração…"
-    },
-    "statusCard": {
-      "title": "Status do leitor",
-      "description": "Ative o leitor e acompanhe o consumo mensal para processar comprovantes.",
-      "toggleLabel": "Processamento automático",
-      "toggleHint": "Quando ativo, a IA analisa em segundo plano os comprovantes recebidos.",
-      "pendingSave": "Esta alteração será aplicada ao salvar.",
-      "metaRequired": "Antes de ativar o leitor, conecte Meta Pixel e Conversions API.",
-      "metaRequiredLink": "Abrir configuração de Meta Pixel e CAPI",
-      "usageTitle": "Consumo mensal",
-      "usageCount": "{used} de {limit} comprovantes processados",
-      "usageReset": "A cota é renovada em {date}",
-      "progressLabel": "Uso da cota mensal de comprovantes",
-      "aiRequired": "Antes de ativar o leitor, escolha um provedor e configure sua API Key."
-    },
-    "providerCard": {
-      "title": "Provedor de IA",
-      "description": "Escolha o provedor de IA para analisar comprovantes com sua própria API Key.",
-      "groupLabel": "Provedor de IA",
-      "options": {
-        "gemini": {
-          "name": "Google Gemini",
-          "description": "Usa sua própria API key do Google Gemini para analisar comprovantes."
-        },
-        "anthropic": {
-          "name": "Anthropic Claude",
-          "description": "Usa sua própria API key da Anthropic Claude para analisar comprovantes."
-        },
-        "openai": {
-          "name": "OpenAI",
-          "description": "Usa sua própria API key da OpenAI para analisar comprovantes."
-        }
-      },
-      "choiceHint": "O leitor usa sua própria API Key do Gemini, Anthropic ou OpenAI. Cada conta processa comprovantes com suas credenciais."
-    },
-    "modelCard": {
-      "title": "Modelo selecionado",
-      "description": "O WACRM escolhe automaticamente o modelo para cada provedor. Você não precisa configurar identificadores.",
-      "recommendedLabel": "Modelo em uso",
-      "descriptions": {
-        "gemini": "Leitura multimodal de imagens e PDFs, com atenção aos detalhes visuais.",
-        "anthropic": "Extração rápida e precisa, feita para alto volume de comprovantes.",
-        "openai": "Modelo eficiente para ler imagens e retornar dados estruturados."
-      }
-    },
-    "apiKeyCard": {
-      "title": "Sua API key",
-      "description": "Conecte sua própria conta do provedor para usar suas credenciais ao processar comprovantes.",
-      "stateConfigured": "API key configurada",
-      "stateNone": "Sem API key",
-      "stateReplacing": "Substituindo chave",
-      "stateNew": "Nova chave",
-      "stateDeleting": "Removendo chave",
-      "inputLabel": "API key",
-      "placeholder": "Digite sua API key",
-      "replacePlaceholder": "Digite uma nova API key para substituir a atual",
-      "showKey": "Mostrar API key",
-      "hideKey": "Ocultar API key",
-      "storedHint": "Deixe este campo em branco para manter a chave atual. Digite uma nova para substituí-la.",
-      "newKeyHint": "Digite sua API key do {provider}.",
-      "encryptionNote": "A chave é armazenada criptografada e usada exclusivamente para analisar comprovantes. Ela nunca é exibida novamente após salvar.",
-      "willReplaceOnSave": "A chave será substituída ao salvar a configuração.",
-      "willDeleteOnSave": "A chave será removida ao salvar a configuração.",
-      "providerChangeHint": "Você trocou de provedor. Digite uma API key do novo provedor para substituir a salva.",
-      "delete": "Remover API key",
-      "deleteTitle": "Remover API key",
-      "deleteDescription": "A API key será removida ao salvar e o leitor será pausado se estiver ativo. Esta ação não pode ser desfeita.",
-      "cancel": "Cancelar",
-      "deleteConfirm": "Remover API key",
-      "undoDelete": "Desfazer"
-    },
-    "saveCard": {
-      "title": "Salvar configuração",
-      "description": "As alterações se aplicam apenas às configurações de IA e ao status do leitor. O restante da configuração de comprovantes e Meta CAPI não é alterado.",
-      "unsaved": "Alterações pendentes",
-      "saved": "Sem alterações pendentes",
-      "justSaved": "Configuração salva",
-      "discard": "Descartar alterações",
-      "save": "Salvar configuração",
-      "saving": "Salvando…",
-      "saveSuccess": "Configuração salva.",
-      "saveFailed": "Não foi possível salvar a configuração.",
-      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
-    },
-    "errors": {
-      "apiKeyRequired": "Digite uma API key para o provedor selecionado.",
-      "apiKeyRequiredForProviderChange": "Você trocou de provedor. Digite uma API key do novo provedor.",
-      "providerRequired": "Escolha um provedor de IA (Gemini, Anthropic ou OpenAI)."
-    },
-    "setup": {
-      "title": "Provedor e modelo",
-      "description": "Escolha o provedor e informe sua própria API Key para analisar comprovantes.",
-      "selectProviderNotice": "Escolha Gemini, Anthropic ou OpenAI e informe sua API Key para configurar o leitor."
-    }
   },
   "Interactive": {
     "replyButtons": "Botões de resposta",
@@ -3146,7 +2943,7 @@
       "deleteConfigFailed": "Falha ao excluir a configuração de IA",
       "conversationIdRequired": "conversation_id é obrigatório",
       "storedKeyUndecryptable": "Não foi possível descriptografar a chave de API salva.",
-      "notConfigured": "O assistente de IA não está configurado. Ative-o em Agentes de IA → Configuração.",
+      "notConfigured": "O assistente de IA não está configurado.",
       "noMessages": "Ainda não há mensagens para gerar um rascunho.",
       "messagesRequired": "messages é obrigatório",
       "sendMessageToTest": "Envie uma mensagem para testar o agente.",
@@ -3165,7 +2962,7 @@
         "updatedKeywordOnly": "Atualizado apenas com busca por palavras-chave — não foi possível descriptografar sua chave de embeddings (verifique a ENCRYPTION_KEY e informe a chave novamente).",
         "deleteDocFailed": "Falha ao excluir o documento",
         "loadDocsFailed": "Falha ao carregar os documentos",
-        "reindexKeyCorrupt": "Não foi possível descriptografar sua chave de embeddings (verifique a ENCRYPTION_KEY e informe a chave novamente em Agentes de IA → Configuração). Nada foi reindexado.",
+        "reindexKeyCorrupt": "Não foi possível descriptografar sua chave de embeddings (verifique a ENCRYPTION_KEY e informe a chave novamente). Nada foi reindexado.",
         "loadKbFailed": "Falha ao carregar a base de conhecimento",
         "titleContentRequired": "Título e conteúdo são obrigatórios",
         "saveDocFailed": "Falha ao salvar o documento",
@@ -3308,7 +3105,7 @@
         "duplicate": "Verificação de duplicados",
         "duplicateDesc": "O hash do arquivo e o ID da operação são comparados com comprovantes existentes.",
         "ai": "Leitura com IA",
-        "aiDesc": "O modelo selecionado extrai valor, moeda, remetente, destinatário, data e ID da operação.",
+        "aiDesc": "Claude Haiku 5.5 extrai o valor, a moeda, o remetente, o destinatário, a data e o identificador da operação.",
         "fraud": "Validação antifraude",
         "fraudDesc": "Aliases, idade, confiança e sinais de adulteração visual são verificados com suas regras.",
         "review": "Revisão ou aprovação",
@@ -3443,6 +3240,29 @@
     "inbox": {
       "sectionLabel": "Comprovantes da conversa",
       "title": "Comprovantes"
+    },
+    "reader": {
+      "title": "Processamento automático",
+      "description": "Os comprovantes enviados pelos seus clientes serão analisados automaticamente para verificar a autenticidade e extrair os dados do pagamento.",
+      "active": "Ativo",
+      "paused": "Pausado",
+      "toggleLabel": "Processamento automático",
+      "activeHint": "Novos comprovantes serão analisados automaticamente.",
+      "pausedHint": "Novos comprovantes não serão analisados até você ativar.",
+      "enabledToast": "Processamento automático ativado.",
+      "pausedToast": "Processamento automático pausado.",
+      "toggleError": "Não foi possível atualizar o processamento automático.",
+      "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+      "loadFailed": "Não foi possível carregar o status do processamento automático.",
+      "retry": "Tentar novamente",
+      "missingConfig": "Para ativar o processamento automático, complete sua API Key da Anthropic e as credenciais da Meta.",
+      "configureLink": "Ir para Meta Pixel e CAPI",
+      "usageTitle": "Consumo mensal",
+      "usageCount": "{used} / {limit} comprovantes",
+      "usageReset": "O consumo é reiniciado automaticamente no início de cada mês.",
+      "progressLabel": "Consumo mensal de comprovantes",
+      "nearLimit": "Você está perto do limite mensal de comprovantes.",
+      "limitReached": "Você atingiu o limite mensal. O processamento será retomado quando a cota for renovada."
     }
   },
   "PaymentsErrors": {

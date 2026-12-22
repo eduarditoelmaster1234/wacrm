@@ -41,9 +41,7 @@ const putConfigSchema = z
       .optional(),
     max_receipt_age_hours: z.number().int().min(1).max(720).optional(),
     min_confidence_score: z.number().min(0).max(1).optional(),
-    ai_provider: z
-      .enum(['gemini', 'anthropic', 'openai'])
-      .optional(),
+    ai_provider: z.literal('anthropic').optional(),
     ai_api_key: z.string().trim().min(1).max(4096).optional(),
     clear_ai_api_key: z.boolean().optional(),
     plan_tier: z.string().trim().min(1).max(32).optional(),
@@ -85,16 +83,19 @@ export function serializeCapiConfig(row: MetaCapiConfigRow | null) {
     allowed_aliases: row.allowed_aliases ?? [],
     max_receipt_age_hours: row.max_receipt_age_hours,
     min_confidence_score: Number(row.min_confidence_score ?? 0.75),
-    ai_provider: isReceiptAiProvider(row.ai_provider) ? row.ai_provider : null,
+    // Legacy gemini/openai/platform_default rows are treated as
+    // unconfigured: their stored key belongs to another provider and is
+    // never exposed or reused as an Anthropic credential.
+    ai_provider: isReceiptAiProvider(row.ai_provider) ? 'anthropic' : null,
     ai_model: isReceiptAiProvider(row.ai_provider)
-      ? recommendedReceiptAiModel(row.ai_provider)
+      ? recommendedReceiptAiModel()
       : null,
     plan_tier: row.plan_tier,
     monthly_receipt_limit: row.monthly_receipt_limit,
     receipts_used_this_month: row.receipts_used_this_month,
     quota_reset_at: row.quota_reset_at,
     hasAccessToken: Boolean(row.access_token_encrypted),
-    hasAiApiKey: Boolean(row.ai_api_key_encrypted),
+    hasAiApiKey: isReceiptAiProvider(row.ai_provider) && Boolean(row.ai_api_key_encrypted),
     created_at: row.created_at,
     updated_at: row.updated_at,
   }
@@ -237,10 +238,6 @@ export async function PUT(request: Request) {
     if (input.min_confidence_score !== undefined) {
       patch.min_confidence_score = input.min_confidence_score
     }
-    if (input.ai_provider !== undefined) {
-      patch.ai_provider = input.ai_provider
-      patch.ai_model = recommendedReceiptAiModel(input.ai_provider)
-    }
     if (input.ai_api_key !== undefined) {
       try {
         patch.ai_api_key_encrypted = encrypt(input.ai_api_key)
@@ -260,43 +257,40 @@ export async function PUT(request: Request) {
           error: err,
         })
       }
+      // Anthropic is the only supported provider and the model is
+      // backend-owned; saving a new key always normalizes both fields.
+      patch.ai_provider = 'anthropic'
+      patch.ai_model = recommendedReceiptAiModel()
     }
-    if (input.clear_ai_api_key) patch.ai_api_key_encrypted = null
+    if (input.clear_ai_api_key) {
+      patch.ai_api_key_encrypted = null
+      patch.ai_provider = null
+      patch.ai_model = null
+    }
     if (input.plan_tier !== undefined) patch.plan_tier = input.plan_tier
     if (input.monthly_receipt_limit !== undefined) {
       patch.monthly_receipt_limit = input.monthly_receipt_limit
     }
 
-    // Selecting a provider always requires a usable API key. Changing
-    // provider requires entering a new key in the same request; never
-    // reuse a key that belonged to another provider (or to a legacy
-    // removed platform-provider row).
+    // Anthropic is the only supported provider. A legacy key stored
+    // for another provider is never reused: selecting Anthropic without
+    // a stored Anthropic key requires entering a fresh API key.
     if (input.ai_provider !== undefined) {
-      const providerChanged = input.ai_provider !== existing?.ai_provider
       const providedKey =
         'ai_api_key_encrypted' in patch &&
         Boolean(patch.ai_api_key_encrypted)
-      const explicitlyClearing = input.clear_ai_api_key === true
-      if (providerChanged) {
-        if (!providedKey) {
-          return NextResponse.json(
-            {
-              error: 'Ingresá una API Key para el proveedor de IA seleccionado.',
-              code: 'ai_api_key_required',
-            },
-            { status: 400 },
-          )
-        }
-      } else if (!providedKey && !explicitlyClearing) {
-        if (!existing?.ai_api_key_encrypted) {
-          return NextResponse.json(
-            {
-              error: 'Ingresá una API Key para el proveedor de IA seleccionado.',
-              code: 'ai_api_key_required',
-            },
-            { status: 400 },
-          )
-        }
+      const existingAnthropic =
+        existing?.ai_provider === 'anthropic' &&
+        Boolean(existing?.ai_api_key_encrypted) &&
+        input.clear_ai_api_key !== true
+      if (!providedKey && !existingAnthropic) {
+        return NextResponse.json(
+          {
+            error: 'Ingresá tu API Key de Anthropic.',
+            code: 'ai_api_key_required',
+          },
+          { status: 400 },
+        )
       }
     }
 
@@ -350,7 +344,7 @@ export async function PUT(request: Request) {
         return NextResponse.json(
           {
             error:
-              'Para activar el lector, seleccioná un proveedor y configurá tu API Key.',
+              'Para activar el procesamiento automático, configurá tu API Key de Anthropic.',
             code: 'ai_credentials_required',
           },
           { status: 400 },

@@ -9,7 +9,6 @@ import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   Bell,
-  Bot,
   Crown,
   GitBranch,
   LayoutDashboard,
@@ -19,6 +18,7 @@ import {
   ReceiptText,
   Settings,
   Shield,
+  Target,
   User,
   UserCog,
   Users,
@@ -114,7 +114,7 @@ const navGroups: { items: NavItem[] }[] = [
     items: [
       { href: "/automations", labelKey: "automations", icon: Zap },
       { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
-      { href: "/agents", labelKey: "aiAgents", icon: Bot },
+      { href: "/meta-capi", labelKey: "metaPixelCapi", icon: Target },
     ],
   },
 ];

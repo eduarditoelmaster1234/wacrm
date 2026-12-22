@@ -2,29 +2,30 @@
 
 ## Where to configure it
 
-- **AI receipt reader** (`/agents`): activation switch, monthly usage, one of
-  three BYOK providers (Gemini, Anthropic, OpenAI), model and encrypted API
-  key. Every account must configure its own API Key; the removed
-  platform-owned option is never selectable or processed. The configuration
-  is saved through `PUT /api/payments/capi-config` using only the AI/reader
-  fields.
-- **Meta Pixel + Conversions API** (`/settings?tab=receipts`): three guided
-  steps (Pixel/dataset ID → Conversions API access token → real connection
-  test), plus approval and anti-fraud rules. Credentials stay server-side and
-  are never returned to the browser.
+- **Meta Pixel y CAPI** (`/meta-capi`): Meta Pixel/dataset ID, Conversions API
+  access token, real connection test, approval and anti-fraud rules
+  (approval mode, default currency, allowed aliases/CBU/CVU), and the
+  **Anthropic API Key** used by the receipt reader. Credentials stay
+  server-side and are never returned to the browser. Legacy links to
+  `/settings?tab=receipts` and `/agents` redirect here.
+- **Comprobantes** (`/receipts`): compact panel above the receipt list with the
+  real automatic-processing switch (`meta_capi_configs.enabled`) and the
+  monthly usage counter. The switch is admin-only and disabled until Meta
+  credentials and an Anthropic API Key are configured.
 
 ## Flow
 
 1. Inbound WhatsApp `image` / PDF `document` messages are persisted by the
    existing webhook (`after()`), then `receipt-intake.ts` creates a
    deduplicated row in `payment_receipt_jobs` if
-   `meta_capi_configs.enabled = true`.
+   `meta_capi_configs.enabled = true` and the account has a valid Anthropic
+   API Key.
 2. `processReceiptJob()` leases the job atomically
    (`claim_payment_receipt_job`), downloads the file from private storage
    (`chat-media`, account-scoped path) or Meta's official media API, validates
    size/MIME/magic bytes, computes SHA-256 and calls `processReceiptFile()`.
-3. Duplicates (same SHA-256 or same `operation_id`), AI extraction
-   (Gemini/Anthropic/OpenAI), strict Zod validation and the pure anti-fraud
+3. Duplicates (same SHA-256 or same `operation_id`), Anthropic extraction
+   (Claude Haiku 5.5), strict Zod validation and the pure anti-fraud
    rules produce a receipt status: `approved`, `pending_review`,
    `duplicate`, `suspect_fake`, `rejected` or `error`.
 4. Approved receipts get a stable `capi_event_id` and enter the persistent
@@ -78,23 +79,27 @@ authenticity.
   validation errors are marked permanent and require manual `retry_capi`
   after fixing configuration.
 
-## AI providers and keys
+## AI provider and keys
 
-- Supported providers: `gemini`, `anthropic`, `openai` with the account's own
-  API key encrypted using the existing `encryption.ts` helper. There is no
-  platform-owned fallback key; server env keys are not used.
-- Default model IDs are centralized in `src/lib/payments/receipt-ai-models.ts`:
-  Gemini `gemini-helium`, Anthropic `claude-haiku-5-5`, OpenAI `gpt-6-luna`.
-  The backend always resolves the recommended model for the selected provider;
-  stored/custom `ai_model` values are legacy and ignored, and the UI shows the
-  model read-only. Clients cannot send `ai_model` to the config API.
-  No SQL migration is needed for legacy model values.
-- Legacy platform-provider rows are treated as unconfigured (`ai_provider`
-  NULL after migration 072) and never processed with a server key. The user
-  must select Gemini, Anthropic or OpenAI and save an API key; the reader is
-  never active automatically without one.
+- Anthropic is the only supported receipt-reader AI provider. Each account
+  stores its own Anthropic API Key encrypted with the existing
+  `encryption.ts` helper (AES-256-GCM). There is no platform-owned fallback
+  key and server env keys are never used. Keys are never returned by the API
+  or rendered in plaintext.
+- The model is fixed in backend code (`src/lib/payments/receipt-ai-models.ts`):
+  Claude Haiku 5.5 (`claude-haiku-5-5`). Clients cannot send `ai_model`; the
+  config API is strict and rejects it. Stored/custom `ai_model` values are
+  legacy and ignored.
+- Legacy rows persisted with `platform_default`, `gemini` or `openai` are
+  treated as unconfigured. Their encrypted column is never reused as an
+  Anthropic credential; the API reports `ai_provider: null` and
+  `hasAiApiKey: false` until the user enters a new Anthropic API Key.
+  Migration `073_receipt_ai_anthropic_only.sql` also pauses such active rows,
+  normalizes their provider/model identifiers to NULL (without deleting the
+  encrypted column) and tightens the DB CHECK constraint to `NULL` or
+  `anthropic`.
 - Monthly limit: **5,000 receipts per month** for every account (`DEFAULT_MONTHLY_RECEIPT_LIMIT`
-  and migration 072). The quota is reserved atomically via
+  and migrations 072/073). The quota is reserved atomically via
   `reserve_receipt_quota()` (`FOR UPDATE`) immediately before a provider call
   for all accounts, including BYOK. Preflight errors (invalid file, missing
   key/config, quota exhausted) do not consume quota. Once a provider call is
@@ -115,14 +120,15 @@ authenticity.
 
 ## Manual configuration still required
 
-1. Apply `supabase/migrations/071_payment_receipts_and_capi.sql` and
-   `supabase/migrations/072_receipt_reader_byok_and_limit.sql`.
+1. Apply `supabase/migrations/071_payment_receipts_and_capi.sql`,
+   `supabase/migrations/072_receipt_reader_byok_and_limit.sql` and
+   `supabase/migrations/073_receipt_ai_anthropic_only.sql`.
 2. Configure a Meta app with the permissions above, a Business Messaging
-   Dataset (Pixel ID), and an access token; save them from
-   `/settings?tab=receipts` (or `PUT /api/payments/capi-config`, encrypted at
-   rest) and use the connection test backed by
-   `POST /api/payments/capi-config/test`.
-3. Configure allowed receiver aliases/CBU/CVU, approval mode, currency and a
-   BYOK AI provider/model/key in the UI (plan limits via the config API).
-4. Each account configures its own AI provider API Key under `/agents`.
+   Dataset (Pixel ID), and an access token; save them from `/meta-capi` (or
+   `PUT /api/payments/capi-config`, encrypted at rest) and use the connection
+   test backed by `POST /api/payments/capi-config/test`.
+3. Configure allowed receiver aliases/CBU/CVU, approval mode, currency and the
+   Anthropic API Key in `/meta-capi` (plan limits via the config API).
+4. Enable automatic processing from `/receipts` once Meta and Anthropic
+   credentials are configured.
 5. Schedule the protected `/api/payments/cron` endpoint.

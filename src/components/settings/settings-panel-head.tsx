@@ -12,12 +12,15 @@ export function SettingsPanelHead({
   description,
   action,
   className,
+  headingLevel = 'h2',
 }: {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
   className?: string;
+  headingLevel?: 'h1' | 'h2';
 }) {
+  const Heading = headingLevel;
   return (
     <div
       className={cn(
@@ -26,9 +29,14 @@ export function SettingsPanelHead({
       )}
     >
       <div className="min-w-0">
-        <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
+        <Heading
+          className={cn(
+            'font-heading text-foreground font-semibold tracking-tight',
+            headingLevel === 'h1' ? 'text-3xl' : 'text-xl'
+          )}
+        >
           {title}
-        </h2>
+        </Heading>
         {description ? (
           <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">
             {description}

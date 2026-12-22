@@ -6,7 +6,7 @@ export { DEFAULT_RECEIPT_AI_MODELS } from './receipt-ai-models'
 
 export interface ReceiptAiConfigInput {
   ai_provider: string | null
-  /** Ignored for resolution; old/custom stored values never override the recommended model. */
+  /** Ignored for resolution; old/custom stored values never override the fixed model. */
   ai_model?: string | null
   ai_api_key_encrypted: string | null
 }
@@ -20,7 +20,7 @@ export interface ResolvedReceiptAiConfig {
 }
 
 export function isReceiptAiProvider(value: unknown): value is ReceiptAiProvider {
-  return value === 'gemini' || value === 'anthropic' || value === 'openai'
+  return value === 'anthropic'
 }
 
 type EnvLike = Record<string, string | undefined>
@@ -35,12 +35,13 @@ export function getReceiptAiTimeoutMs(env: EnvLike = process.env): number {
 /**
  * Resolve which provider/model/key to use for an account.
  *
- * Every account must configure one explicit provider (gemini/anthropic/openai)
- * and its own encrypted API key. Legacy rows using the removed platform-owned
- * provider fail with a controlled `provider_not_configured` error and never
- * fall back to server env keys. The model is always the centralized
- * recommendation for the selected provider; stored/custom `ai_model` values
- * are ignored for backwards compatibility.
+ * Anthropic is the only supported provider and every account must store
+ * its own encrypted Anthropic API key. Legacy rows persisted with
+ * `gemini`, `openai`, `platform_default` or no provider fail with a
+ * controlled `provider_not_configured` error and never reuse old keys
+ * or fall back to server env keys. The model is always the fixed
+ * centralized Anthropic model; stored/custom `ai_model` values are
+ * ignored for backwards compatibility.
  */
 export function resolveReceiptAiConfig(
   input: ReceiptAiConfigInput,
@@ -53,7 +54,7 @@ export function resolveReceiptAiConfig(
   if (!isReceiptAiProvider(input.ai_provider)) {
     throw new ReceiptVisionError(
       'provider_not_configured',
-      'Elegí un proveedor de IA (Gemini, Anthropic u OpenAI) y configurá tu API Key.',
+      'Configurá tu API Key de Anthropic para el lector de comprobantes.',
       { status: 400, retryable: false },
     )
   }
@@ -61,7 +62,7 @@ export function resolveReceiptAiConfig(
   if (!input.ai_api_key_encrypted) {
     throw new ReceiptVisionError(
       'provider_not_configured',
-      'Falta configurar la API Key del proveedor de IA para el lector de comprobantes.',
+      'Falta configurar la API Key de Anthropic para el lector de comprobantes.',
       { status: 400, retryable: false },
     )
   }
@@ -85,8 +86,8 @@ export function resolveReceiptAiConfig(
   }
 
   return {
-    provider: input.ai_provider,
-    model: recommendedReceiptAiModel(input.ai_provider),
+    provider: 'anthropic',
+    model: recommendedReceiptAiModel(),
     apiKey: apiKey.trim(),
     isByok: true,
   }

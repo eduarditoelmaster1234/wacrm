@@ -1,5 +1,7 @@
-import { ReceiptAiConfigView } from '@/components/agents/receipt-ai-config-view';
+import { redirect } from 'next/navigation';
 
+// Legacy route kept as a redirect so existing links/bookmarks never
+// break after «Agentes de IA» was replaced by «Meta Pixel y CAPI».
 export default function AgentsPage() {
-  return <ReceiptAiConfigView />;
+  redirect('/meta-capi');
 }

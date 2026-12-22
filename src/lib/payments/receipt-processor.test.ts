@@ -86,7 +86,7 @@ function seedBaseConfig(overrides: Record<string, unknown> = {}) {
         allowed_aliases: ['casino.demo'],
         min_confidence_score: 0.75,
         max_receipt_age_hours: 24,
-        ai_provider: 'openai',
+        ai_provider: 'anthropic',
         ai_api_key_encrypted: encrypt('account-own-key'),
         monthly_receipt_limit: 10,
         receipts_used_this_month: 0,
@@ -164,8 +164,8 @@ describe('processReceiptFile — end-to-end rules', () => {
     ).toHaveLength(1)
     expect(args.analyze).toHaveBeenCalledWith(
       expect.objectContaining({
-        provider: 'openai',
-        model: 'gpt-6-luna',
+        provider: 'anthropic',
+        model: 'claude-haiku-5-5',
         apiKey: 'account-own-key',
       }),
     )
@@ -183,7 +183,7 @@ describe('processReceiptFile — end-to-end rules', () => {
   it('uses the account own key and still consumes the monthly receipt quota', async () => {
     fakeDb.reset()
     seedBaseConfig({
-      ai_provider: 'openai',
+      ai_provider: 'anthropic',
       ai_api_key_encrypted: encrypt('account-own-key'),
       monthly_receipt_limit: 5000,
       receipts_used_this_month: 0,
@@ -226,12 +226,12 @@ describe('processReceiptFile — end-to-end rules', () => {
     })
   })
 
-  it('ignores a legacy stored ai_model and sends the centralized recommended model', async () => {
+  it('ignores a legacy stored ai_model and uses the fixed Anthropic model', async () => {
     fakeDb.reset()
     seedBaseConfig({
-      ai_provider: 'gemini',
-      ai_model: 'gemini-old-custom',
-      ai_api_key_encrypted: encrypt('gemini-own-key'),
+      ai_provider: 'anthropic',
+      ai_model: 'claude-old-custom',
+      ai_api_key_encrypted: encrypt('anthropic-own-key'),
     })
     const analyze = makeAnalyze()
     const result = await processReceiptFile(
@@ -240,11 +240,34 @@ describe('processReceiptFile — end-to-end rules', () => {
     expect(result.receipt.status).toBe('approved')
     expect(analyze).toHaveBeenCalledWith(
       expect.objectContaining({
-        provider: 'gemini',
-        model: 'gemini-helium',
-        apiKey: 'gemini-own-key',
+        provider: 'anthropic',
+        model: 'claude-haiku-5-5',
+        apiKey: 'anthropic-own-key',
       }),
     )
+  })
+
+  it('rejects legacy gemini and openai rows without calling AI or consuming quota', async () => {
+    for (const legacyProvider of ['gemini', 'openai']) {
+      fakeDb.reset()
+      seedBaseConfig({
+        ai_provider: legacyProvider,
+        ai_model: `${legacyProvider}-legacy`,
+        ai_api_key_encrypted: encrypt(`${legacyProvider}-old-key`),
+      })
+      const analyze = makeAnalyze()
+      await expect(
+        processReceiptFile(baseFileArgs({ analyze })),
+      ).rejects.toMatchObject({ code: 'provider_not_configured', retryable: false })
+      expect(analyze).not.toHaveBeenCalled()
+      expect(
+        fakeDb.rpcCalls.filter((c) => c.name === 'reserve_receipt_quota'),
+      ).toHaveLength(0)
+      expect(fakeDb.rows('payment_receipts')[0]).toMatchObject({
+        status: 'error',
+        processing_error: 'provider_not_configured',
+      })
+    }
   })
 
   it('enforces the 5,000 monthly quota and blocks before the AI call', async () => {

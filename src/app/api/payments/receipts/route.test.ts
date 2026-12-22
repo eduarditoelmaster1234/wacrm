@@ -45,6 +45,9 @@ vi.mock('@/lib/auth/account', () => {
 
 import { GET } from './route'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TestBody = Record<string, any>
+
 const fakeDb = new FakeDb()
 h.db = fakeDb
 
@@ -95,7 +98,7 @@ function receiptRow(overrides: Record<string, unknown> = {}) {
 async function get(url: string) {
   return (await GET(new Request(`http://localhost${url}`))) as unknown as {
     status: number
-    body: Record<string, any>
+    body: TestBody
   }
 }
 

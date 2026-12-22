@@ -121,16 +121,23 @@ describe('maybeEnqueueReceiptFromWebhook', () => {
     expect(result).toMatchObject({ jobId: null, reason: 'disabled' })
   })
 
-  it('does not enqueue for legacy platform rows or accounts without an API key', async () => {
-    fakeDb.rows('meta_capi_configs')[0].ai_provider = 'platform_default'
-    fakeDb.rows('meta_capi_configs')[0].ai_api_key_encrypted = null
-    const legacy = await maybeEnqueueReceiptFromWebhook(baseArgs())
-    expect(legacy).toMatchObject({ jobId: null, reason: 'ai_not_configured' })
+  it('does not enqueue for legacy providers or accounts without an Anthropic API key', async () => {
+    const config = fakeDb.rows('meta_capi_configs')[0]
+    for (const legacyProvider of ['platform_default', 'gemini', 'openai']) {
+      config.ai_provider = legacyProvider
+      const legacy = await maybeEnqueueReceiptFromWebhook(baseArgs())
+      expect(legacy).toMatchObject({ jobId: null, reason: 'ai_not_configured' })
+    }
 
-    fakeDb.rows('meta_capi_configs')[0].ai_provider = 'gemini'
+    config.ai_provider = 'anthropic'
+    config.ai_api_key_encrypted = null
     const noKey = await maybeEnqueueReceiptFromWebhook(baseArgs())
     expect(noKey).toMatchObject({ jobId: null, reason: 'ai_not_configured' })
     expect(fakeDb.rows('payment_receipt_jobs')).toHaveLength(0)
+
+    config.ai_api_key_encrypted = 'seed-ai-key'
+    const anthropic = await maybeEnqueueReceiptFromWebhook(baseArgs())
+    expect(anthropic.created).toBe(true)
   })
 
   it('is idempotent for a redelivery of the same WhatsApp message', async () => {

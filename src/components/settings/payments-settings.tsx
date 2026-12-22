@@ -59,6 +59,7 @@ import type {
   CapiConfigUpdatePayload,
   CapiTestResponse,
 } from '@/components/payments/types';
+import { AnthropicApiKeyCard } from '@/components/payments/anthropic-api-key-card';
 
 import { SettingsPanelHead } from './settings-panel-head';
 import { SettingsChip, StatusDot } from './settings-chip';
@@ -227,6 +228,8 @@ export function PaymentsSettings() {
   const [accessToken, setAccessToken] = useState('');
   const [showToken, setShowToken] = useState(false);
   const [clearAccessToken, setClearAccessToken] = useState(false);
+  const [aiApiKey, setAiApiKey] = useState('');
+  const [clearAiApiKey, setClearAiApiKey] = useState(false);
 
   const [aliasInput, setAliasInput] = useState('');
   const [aliasError, setAliasError] = useState<string | null>(null);
@@ -244,6 +247,8 @@ export function PaymentsSettings() {
     setAccessToken('');
     setShowToken(false);
     setClearAccessToken(false);
+    setAiApiKey('');
+    setClearAiApiKey(false);
     setAliasInput('');
     setAliasError(null);
     setFieldErrors({});
@@ -310,7 +315,9 @@ export function PaymentsSettings() {
       draft.maxAge !== baseline.maxAge ||
       draft.minConfidence !== baseline.minConfidence ||
       accessToken.trim() !== '' ||
-      clearAccessToken)
+      clearAccessToken ||
+      aiApiKey.trim() !== '' ||
+      clearAiApiKey)
   );
 
   useEffect(() => {
@@ -380,6 +387,8 @@ export function PaymentsSettings() {
     setAccessToken('');
     setShowToken(false);
     setClearAccessToken(false);
+    setAiApiKey('');
+    setClearAiApiKey(false);
     setAliasInput('');
     setAliasError(null);
     setFieldErrors({});
@@ -406,6 +415,26 @@ export function PaymentsSettings() {
 
   const handleUndoClearAccessToken = () => {
     setClearAccessToken(false);
+    setSaveError(null);
+    setJustSaved(false);
+  };
+
+  const handleAiApiKeyChange = (value: string) => {
+    setAiApiKey(value);
+    if (value.trim() !== '') setClearAiApiKey(false);
+    setSaveError(null);
+    setJustSaved(false);
+  };
+
+  const handleClearAiApiKey = () => {
+    setClearAiApiKey(true);
+    setAiApiKey('');
+    setSaveError(null);
+    setJustSaved(false);
+  };
+
+  const handleUndoClearAiApiKey = () => {
+    setClearAiApiKey(false);
     setSaveError(null);
     setJustSaved(false);
   };
@@ -462,6 +491,10 @@ export function PaymentsSettings() {
     const token = accessToken.trim();
     if (token) payload.access_token = token;
     else if (clearAccessToken) payload.clear_access_token = true;
+
+    const aiKey = aiApiKey.trim();
+    if (aiKey) payload.ai_api_key = aiKey;
+    else if (clearAiApiKey) payload.clear_ai_api_key = true;
 
     // Removing the Pixel ID or access token pauses an active reader
     // instead of failing the save with an "enable requires credentials"
@@ -564,6 +597,7 @@ export function PaymentsSettings() {
         <SettingsPanelHead
           title={t('pageTitle')}
           description={t('pageDescription')}
+          headingLevel="h1"
         />
         <SettingsSkeleton />
       </section>
@@ -576,6 +610,7 @@ export function PaymentsSettings() {
         <SettingsPanelHead
           title={t('pageTitle')}
           description={t('pageDescription')}
+          headingLevel="h1"
         />
         <Card>
           <CardContent className="flex items-start gap-3 p-5">
@@ -602,6 +637,7 @@ export function PaymentsSettings() {
         <SettingsPanelHead
           title={t('pageTitle')}
           description={t('pageDescription')}
+          headingLevel="h1"
         />
         <SettingsSkeleton />
       </section>
@@ -614,6 +650,7 @@ export function PaymentsSettings() {
         <SettingsPanelHead
           title={t('pageTitle')}
           description={t('pageDescription')}
+          headingLevel="h1"
         />
         <Alert
           variant="destructive"
@@ -638,7 +675,9 @@ export function PaymentsSettings() {
 
   const metaState = getMetaConnectionState(config);
   const metaStatusLabel = metaState.complete
-    ? t('card3.statusConfigured')
+    ? config.enabled
+      ? t('card3.statusActive')
+      : t('card3.statusPaused')
     : t('card3.statusDisconnected');
   const canTest = Boolean(config.dataset_id && config.hasAccessToken);
   const testDisabled = !canTest || testing || saving || dirty;
@@ -686,6 +725,7 @@ export function PaymentsSettings() {
       <SettingsPanelHead
         title={t('pageTitle')}
         description={t('pageDescription')}
+        headingLevel="h1"
       />
 
       <div className="flex flex-col gap-4">
@@ -1161,6 +1201,17 @@ export function PaymentsSettings() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Anthropic API key for receipt analysis */}
+        <AnthropicApiKeyCard
+          hasStoredKey={config.hasAiApiKey}
+          apiKeyInput={aiApiKey}
+          clearPending={clearAiApiKey}
+          disabled={saving}
+          onApiKeyChange={handleAiApiKeyChange}
+          onConfirmClear={handleClearAiApiKey}
+          onUndoClear={handleUndoClearAiApiKey}
+        />
 
         {/* Sticky save bar */}
         <div className="border-border/60 bg-background/95 sticky bottom-0 z-10 mt-1 border-t pt-3 pb-1 backdrop-blur">

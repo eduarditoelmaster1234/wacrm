@@ -4,7 +4,7 @@ import { z } from 'zod'
 // ============================================================
 // Receipt vision reader
 //
-// Provider-agnostic multimodal extraction for Argentine payment
+// Anthropic-only multimodal extraction for Argentine payment
 // receipts (Mercado Pago, Ualá, Brubank, Lemon, Personal Pay, Cuenta
 // DNI, MODO, bank transfers, CBU/CVU).
 //
@@ -183,7 +183,7 @@ export interface ReceiptExtraction {
   rawReceiptDatetime: string | null
 }
 
-export type ReceiptAiProvider = 'gemini' | 'anthropic' | 'openai'
+export type ReceiptAiProvider = 'anthropic'
 
 export interface AnalyzeReceiptArgs {
   buffer: Buffer
@@ -268,57 +268,6 @@ export const RECEIPT_JSON_SCHEMA = {
   },
 } as const
 
-/** Gemini's generateContent schema uses uppercase type names + nullable. */
-function toGeminiSchema(node: unknown): unknown {
-  if (!node || typeof node !== 'object') return node
-  if (Array.isArray(node)) return node.map(toGeminiSchema)
-  const input = node as Record<string, unknown>
-  const out: Record<string, unknown> = {}
-
-  // Collapse anyOf with null into a nullable primitive/object.
-  if (Array.isArray(input.anyOf)) {
-    const variants = input.anyOf as Record<string, unknown>[]
-    const nonNull = variants.find((v) => v && v.type !== 'null') as
-      | Record<string, unknown>
-      | undefined
-    if (nonNull) {
-      const converted = toGeminiSchema(nonNull) as Record<string, unknown>
-      return { ...converted, nullable: true }
-    }
-  }
-
-  for (const [key, value] of Object.entries(input)) {
-    if (key === 'additionalProperties') continue
-    if (key === 'type' && typeof value === 'string') {
-      const upper = value.toUpperCase()
-      out.type = upper
-      continue
-    }
-    if (key === 'properties' && value && typeof value === 'object') {
-      out.properties = Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).map(([k, v]) => [
-          k,
-          toGeminiSchema(v),
-        ]),
-      )
-      continue
-    }
-    if (key === 'items') {
-      out.items = toGeminiSchema(value)
-      continue
-    }
-    if (key === 'anyOf') {
-      out.anyOf = (value as unknown[]).map(toGeminiSchema)
-      continue
-    }
-    out[key] = value
-  }
-  return out
-}
-
-const GEMINI_RESPONSE_SCHEMA = toGeminiSchema(RECEIPT_JSON_SCHEMA)
-
-// ------------------------------------------------------------
 // Prompt
 // ------------------------------------------------------------
 export const RECEIPT_VISION_SYSTEM_PROMPT = `Sos un extractor forense de comprobantes de pago argentinos. Analizás una imagen o PDF y devolvés SOLO el objeto JSON solicitado.
@@ -778,106 +727,6 @@ function parseAndValidateJson(
   return result.data
 }
 
-function parseJsonText(provider: string, text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw new ReceiptVisionError(
-      'malformed_response',
-      `${provider} devolvió JSON inválido.`,
-      { status: 502, retryable: true },
-    )
-  }
-}
-
-async function callGemini(args: {
-  buffer: Buffer
-  mimeType: ReceiptMimeType
-  model: string
-  apiKey: string
-  timeoutMs: number
-  fetchImpl: typeof fetch
-}): Promise<unknown> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(args.model)}:generateContent`
-  let res: Response
-  try {
-    res = await args.fetchImpl(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': args.apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: RECEIPT_VISION_SYSTEM_PROMPT }] },
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType: args.mimeType,
-                  data: args.buffer.toString('base64'),
-                },
-              },
-              { text: RECEIPT_VISION_USER_PROMPT },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0,
-          maxOutputTokens: RECEIPT_AI_MAX_OUTPUT_TOKENS,
-          responseMimeType: 'application/json',
-          responseSchema: GEMINI_RESPONSE_SCHEMA,
-        },
-      }),
-      signal: AbortSignal.timeout(args.timeoutMs),
-    })
-  } catch (err) {
-    throw networkVisionError(err)
-  }
-
-  if (!res.ok) {
-    throw providerHttpVisionError('Gemini', res.status, await readProviderError(res))
-  }
-
-  let data: {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string; thought?: boolean }> }
-      finishReason?: string
-    }>
-    promptFeedback?: { blockReason?: string }
-  }
-  try {
-    data = (await res.json()) as typeof data
-  } catch {
-    throw new ReceiptVisionError('malformed_response', 'Gemini devolvió una respuesta inválida.', {
-      status: 502,
-      retryable: true,
-    })
-  }
-
-  const candidate = data.candidates?.[0]
-  const text = candidate?.content?.parts
-    ?.filter((p) => !p.thought && typeof p.text === 'string')
-    .map((p) => p.text as string)
-    .join('')
-    .trim()
-  if (!text) {
-    if (data.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
-      throw new ReceiptVisionError(
-        'provider_refused',
-        'Gemini rechazó el análisis del archivo.',
-        { status: 422, retryable: false },
-      )
-    }
-    throw new ReceiptVisionError('empty_response', 'Gemini devolvió una respuesta vacía.', {
-      status: 502,
-      retryable: true,
-    })
-  }
-  return parseJsonText('Gemini', text)
-}
-
 async function callAnthropic(args: {
   buffer: Buffer
   mimeType: ReceiptMimeType
@@ -982,131 +831,6 @@ async function callAnthropic(args: {
   )
 }
 
-function extractOpenAiText(data: {
-  output_text?: unknown
-  output?: Array<{
-    type?: string
-    content?: Array<{ type?: string; text?: string }>
-  }>
-  status?: string
-  error?: unknown
-}): string | null {
-  if (typeof data.output_text === 'string' && data.output_text.trim()) {
-    return data.output_text.trim()
-  }
-  if (Array.isArray(data.output)) {
-    const chunks: string[] = []
-    for (const item of data.output) {
-      if (item.type !== 'message' || !Array.isArray(item.content)) continue
-      for (const part of item.content) {
-        if (part.type === 'output_text' && typeof part.text === 'string') {
-          chunks.push(part.text)
-        }
-      }
-    }
-    const joined = chunks.join('').trim()
-    if (joined) return joined
-  }
-  return null
-}
-
-async function callOpenAi(args: {
-  buffer: Buffer
-  mimeType: ReceiptMimeType
-  model: string
-  apiKey: string
-  timeoutMs: number
-  fetchImpl: typeof fetch
-}): Promise<unknown> {
-  const mediaPart =
-    args.mimeType === 'application/pdf'
-      ? {
-          type: 'input_file',
-          filename: 'receipt.pdf',
-          file_data: `data:application/pdf;base64,${args.buffer.toString('base64')}`,
-        }
-      : {
-          type: 'input_image',
-          image_url: `data:${args.mimeType};base64,${args.buffer.toString('base64')}`,
-          detail: 'high',
-        }
-
-  let res: Response
-  try {
-    res = await args.fetchImpl('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${args.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: args.model,
-        max_output_tokens: RECEIPT_AI_MAX_OUTPUT_TOKENS,
-        input: [
-          { role: 'system', content: RECEIPT_VISION_SYSTEM_PROMPT },
-          {
-            role: 'user',
-            content: [
-              mediaPart,
-              { type: 'input_text', text: RECEIPT_VISION_USER_PROMPT },
-            ],
-          },
-        ],
-        text: {
-          format: {
-            type: 'json_schema',
-            name: 'receipt_extraction',
-            strict: true,
-            schema: RECEIPT_JSON_SCHEMA,
-          },
-        },
-      }),
-      signal: AbortSignal.timeout(args.timeoutMs),
-    })
-  } catch (err) {
-    throw networkVisionError(err)
-  }
-
-  if (!res.ok) {
-    throw providerHttpVisionError('OpenAI', res.status, await readProviderError(res))
-  }
-
-  let data: {
-    output_text?: unknown
-    output?: Array<{
-      type?: string
-      content?: Array<{ type?: string; text?: string }>
-    }>
-    status?: string
-    error?: unknown
-  }
-  try {
-    data = (await res.json()) as typeof data
-  } catch {
-    throw new ReceiptVisionError('malformed_response', 'OpenAI devolvió una respuesta inválida.', {
-      status: 502,
-      retryable: true,
-    })
-  }
-
-  const text = extractOpenAiText(data)
-  if (!text) {
-    if (data.status === 'incomplete' || data.status === 'failed' || data.error) {
-      throw new ReceiptVisionError(
-        'provider_refused',
-        'OpenAI no completó el análisis estructurado.',
-        { status: 422, retryable: false },
-      )
-    }
-    throw new ReceiptVisionError('empty_response', 'OpenAI devolvió una respuesta vacía.', {
-      status: 502,
-      retryable: true,
-    })
-  }
-  return parseJsonText('OpenAI', text)
-}
-
-// ------------------------------------------------------------
 // Normalize validated provider response into business fields
 // ------------------------------------------------------------
 export function buildReceiptExtraction(raw: ReceiptVisionResponse): ReceiptExtraction {
@@ -1160,53 +884,28 @@ export async function analyzeReceiptDocument(
     )
   }
 
+  if (args.provider !== 'anthropic') {
+    throw new ReceiptVisionError(
+      'provider_not_configured',
+      'El único proveedor de IA disponible es Anthropic.',
+      { status: 400 },
+    )
+  }
+
   const timeoutMs =
     Number.isFinite(args.timeoutMs) && (args.timeoutMs as number) > 0
       ? Math.min(Math.max(Math.floor(args.timeoutMs as number), 1000), 120_000)
       : DEFAULT_RECEIPT_AI_TIMEOUT_MS
   const fetchImpl = args.fetchImpl ?? fetch
 
-  let raw: unknown
-  switch (args.provider) {
-    case 'gemini':
-      raw = await callGemini({
-        buffer: args.buffer,
-        mimeType,
-        model,
-        apiKey: args.apiKey.trim(),
-        timeoutMs,
-        fetchImpl,
-      })
-      break
-    case 'anthropic':
-      raw = await callAnthropic({
-        buffer: args.buffer,
-        mimeType,
-        model,
-        apiKey: args.apiKey.trim(),
-        timeoutMs,
-        fetchImpl,
-      })
-      break
-    case 'openai':
-      raw = await callOpenAi({
-        buffer: args.buffer,
-        mimeType,
-        model,
-        apiKey: args.apiKey.trim(),
-        timeoutMs,
-        fetchImpl,
-      })
-      break
-    default: {
-      const exhaustive: never = args.provider
-      throw new ReceiptVisionError(
-        'provider_not_configured',
-        `Proveedor de IA no soportado: ${String(exhaustive)}`,
-        { status: 400 },
-      )
-    }
-  }
+  const raw = await callAnthropic({
+    buffer: args.buffer,
+    mimeType,
+    model,
+    apiKey: args.apiKey.trim(),
+    timeoutMs,
+    fetchImpl,
+  })
 
   const validated = parseAndValidateJson(args.provider, raw)
   return {

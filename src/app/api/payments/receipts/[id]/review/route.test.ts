@@ -62,6 +62,9 @@ vi.mock('@/lib/payments/receipt-processor', () => ({
 import { POST } from './route'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TestBody = Record<string, any>
+
 const fakeDb = new FakeDb()
 h.db = fakeDb
 
@@ -127,7 +130,7 @@ async function review(id: string, body: Record<string, unknown>) {
     }),
     { params: Promise.resolve({ id }) },
   )
-  return res as unknown as { status: number; body: Record<string, any> }
+  return res as unknown as { status: number; body: TestBody }
 }
 
 beforeEach(() => {

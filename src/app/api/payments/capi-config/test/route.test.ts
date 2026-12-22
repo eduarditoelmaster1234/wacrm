@@ -56,6 +56,9 @@ import { __resetRateLimitForTests } from '@/lib/rate-limit'
 
 const fakeDb = new FakeDb()
 h.db = fakeDb
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TestBody = Record<string, any>
+
 const TOKEN = 'meta-secret-token'
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -71,7 +74,7 @@ async function post(body: Record<string, unknown> = {}) {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  )) as unknown as { status: number; body: Record<string, any> }
+  )) as unknown as { status: number; body: TestBody }
 }
 
 function seedConfig(overrides: Record<string, unknown> = {}) {
