@@ -119,9 +119,10 @@ npm run dev
 Open <http://localhost:3000>. You'll be redirected to `/login` (or
 `/dashboard` if already signed in).
 
-The UI ships in English, Korean, Brazilian Portuguese and Spanish — set
-`NEXT_PUBLIC_APP_LOCALE` to `en`, `ko`, `pt` or `es` in `.env.local`
-(catalogues live in `messages/`).
+The UI ships in Spanish (default), English, Brazilian Portuguese and Korean.
+Set `NEXT_PUBLIC_APP_LOCALE` to `es`, `en`, `pt` or `ko` in `.env.local`
+to explicitly choose another language (catalogues live in `messages/`).
+When unset or invalid, it defaults to Spanish (`es`).
 
 Prefer containers? See [docs/docker.md](./docs/docker.md) for the
 Dockerfile + Docker Compose setup.

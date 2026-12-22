@@ -114,6 +114,26 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
   });
 });
 
+describe("middleware — no locale-based redirects", () => {
+  it("ignores Accept-Language and keeps the normal auth flow", async () => {
+    mockUser = null;
+    const res = await middleware(
+      new NextRequest("https://app.test/dashboard", {
+        headers: { "Accept-Language": "en-US,en;q=0.9" },
+      }),
+    );
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+
+    const login = await middleware(
+      new NextRequest("https://app.test/login", {
+        headers: { "Accept-Language": "en-US,en;q=0.9" },
+      }),
+    );
+    expect(login.headers.get("location")).toBeNull();
+  });
+});
+
 describe("middleware — every dashboard route requires a session", () => {
   // Read the route group rather than hard-coding a list, so a new page added
   // under src/app/(dashboard)/ fails here until it is added to

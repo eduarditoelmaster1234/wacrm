@@ -3,9 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from 'next-intl';
 
-// Locale dictionaries are hand-maintained. English is the source of
-// truth (src/i18n/request.ts falls back to en.json only when a whole
-// locale file is missing — there is no per-key fallback), so a key
+// Locale dictionaries are hand-maintained. English is the schema/parity
+// source of truth (the runtime default locale is Spanish; request.ts
+// falls back to es.json only when a whole locale file is missing — there
+// is no per-key fallback), so a key
 // that lands in en.json and not in a translation renders as a raw
 // keypath for users on that locale. This guards the parity.
 

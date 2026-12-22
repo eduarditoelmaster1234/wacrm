@@ -1,5 +1,6 @@
 import { createTranslator } from 'next-intl';
 import activeMessages from '@app-messages';
+import { resolveAppLocale } from '@/i18n/config';
 
 /**
  * Translator for code that runs outside React — API route handlers,
@@ -8,15 +9,13 @@ import activeMessages from '@app-messages';
  *
  * The locale is fixed at build time (NEXT_PUBLIC_APP_LOCALE, see
  * src/i18n/request.ts), so this resolves one catalogue per process.
- * Unknown or unset locales fall back to English, which is also what the
- * test suite sees.
+ * Unknown or unset locales fall back to Spanish (es).
  */
 
 type Catalogue = Record<string, unknown>;
 
 function loadCatalogue(): { locale: string; messages: Catalogue } {
-  const env = process.env.NEXT_PUBLIC_APP_LOCALE ?? '';
-  const locale = ['en', 'pt', 'es', 'ko'].includes(env) ? env : 'en';
+  const locale = resolveAppLocale(process.env.NEXT_PUBLIC_APP_LOCALE);
   return { locale, messages: activeMessages as Catalogue };
 }
 
