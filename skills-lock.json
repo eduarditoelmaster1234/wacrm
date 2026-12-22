@@ -1,10 +1,24 @@
 {
   "skills": {
+    "claude-api": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "18c413ab21bf4ad8392cef7dd53c50995d913d01a9bf3e36f226ef9f8812a609",
+      "skillPath": "skills/claude-api/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
     "frontend-design": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "gemini-api-dev": {
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "computedHash": "5bc1314f484d47bcce05c7ad47a2f77709756a2bf57a93c663842306d78be429",
+      "skillPath": "skills/gemini-api-dev/SKILL.md",
+      "source": "google-gemini/gemini-skills",
       "sourceType": "github"
     },
     "nextjs": {
@@ -13,6 +27,13 @@
       "sourceType": "well-known",
       "sourceUrl": "https://vercel-react-kit.surge.sh",
       "wellKnownDigest": "sha256:f21834736b5dbf524b7054d8ab5dca7ba132630045a23f9cd04a4620588fe084"
+    },
+    "openai-docs": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "836d1fec6c7c5460feb082fd9c86725cbe10486e009e1a3e9e8ebf877a33edd5",
+      "skillPath": "skills/.curated/openai-docs/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
     },
     "senior-backend": {
       "commit": "8d97ffc6eaa54a65ad85c069066eb66b95fedf82",

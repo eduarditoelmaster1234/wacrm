@@ -168,12 +168,7 @@ export function ReceiptAiConfigView() {
 
             {draft.aiProvider ? (
               <div className="border-border/60 flex flex-col gap-5 border-t pt-4">
-                <ModelConfigCard
-                  provider={draft.aiProvider}
-                  model={draft.aiModel}
-                  onChange={state.setModel}
-                  disabled={state.saving}
-                />
+                <ModelConfigCard provider={draft.aiProvider} />
                 <ApiKeyCard
                   provider={draft.aiProvider}
                   savedProvider={config.ai_provider}

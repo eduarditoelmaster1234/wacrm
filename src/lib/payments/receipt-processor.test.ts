@@ -162,6 +162,13 @@ describe('processReceiptFile — end-to-end rules', () => {
     expect(
       fakeDb.rpcCalls.filter((c) => c.name === 'reserve_receipt_quota'),
     ).toHaveLength(1)
+    expect(args.analyze).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'openai',
+        model: 'gpt-6-luna',
+        apiKey: 'account-own-key',
+      }),
+    )
 
     const fetchMock = args.fetchImpl as unknown as ReturnType<typeof vi.fn>
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -217,6 +224,27 @@ describe('processReceiptFile — end-to-end rules', () => {
       status: 'error',
       processing_error: 'provider_not_configured',
     })
+  })
+
+  it('ignores a legacy stored ai_model and sends the centralized recommended model', async () => {
+    fakeDb.reset()
+    seedBaseConfig({
+      ai_provider: 'gemini',
+      ai_model: 'gemini-old-custom',
+      ai_api_key_encrypted: encrypt('gemini-own-key'),
+    })
+    const analyze = makeAnalyze()
+    const result = await processReceiptFile(
+      baseFileArgs({ analyze, fetchImpl: vi.fn(async () => jsonResponse({ events_received: 1 })) as unknown as typeof fetch }),
+    )
+    expect(result.receipt.status).toBe('approved')
+    expect(analyze).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'gemini',
+        model: 'gemini-helium',
+        apiKey: 'gemini-own-key',
+      }),
+    )
   })
 
   it('enforces the 5,000 monthly quota and blocks before the AI call', async () => {

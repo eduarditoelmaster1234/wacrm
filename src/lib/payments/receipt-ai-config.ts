@@ -1,17 +1,13 @@
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { ReceiptVisionError, type ReceiptAiProvider } from './receipt-vision'
+import { recommendedReceiptAiModel } from './receipt-ai-models'
 
-// Current documented stable model IDs (verified against provider docs
-// at implementation time). Accounts can override via `ai_model`.
-export const DEFAULT_RECEIPT_AI_MODELS: Record<ReceiptAiProvider, string> = {
-  gemini: 'gemini-3.8-flash',
-  anthropic: 'claude-haiku-5-5',
-  openai: 'gpt-6-luna',
-}
+export { DEFAULT_RECEIPT_AI_MODELS } from './receipt-ai-models'
 
 export interface ReceiptAiConfigInput {
   ai_provider: string | null
-  ai_model: string | null
+  /** Ignored for resolution; old/custom stored values never override the recommended model. */
+  ai_model?: string | null
   ai_api_key_encrypted: string | null
 }
 
@@ -42,7 +38,9 @@ export function getReceiptAiTimeoutMs(env: EnvLike = process.env): number {
  * Every account must configure one explicit provider (gemini/anthropic/openai)
  * and its own encrypted API key. Legacy rows using the removed platform-owned
  * provider fail with a controlled `provider_not_configured` error and never
- * fall back to server env keys.
+ * fall back to server env keys. The model is always the centralized
+ * recommendation for the selected provider; stored/custom `ai_model` values
+ * are ignored for backwards compatibility.
  */
 export function resolveReceiptAiConfig(
   input: ReceiptAiConfigInput,
@@ -86,10 +84,9 @@ export function resolveReceiptAiConfig(
     )
   }
 
-  const explicitModel = input.ai_model?.trim() || null
   return {
     provider: input.ai_provider,
-    model: explicitModel || DEFAULT_RECEIPT_AI_MODELS[input.ai_provider],
+    model: recommendedReceiptAiModel(input.ai_provider),
     apiKey: apiKey.trim(),
     isByok: true,
   }

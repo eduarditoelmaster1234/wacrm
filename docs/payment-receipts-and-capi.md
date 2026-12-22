@@ -83,9 +83,12 @@ authenticity.
 - Supported providers: `gemini`, `anthropic`, `openai` with the account's own
   API key encrypted using the existing `encryption.ts` helper. There is no
   platform-owned fallback key; server env keys are not used.
-- Default model IDs (verified in provider docs at implementation time):
-  Gemini `gemini-3.8-flash`, Anthropic `claude-haiku-5-5`, OpenAI
-  `gpt-6-luna`. Override per account with `ai_model`.
+- Default model IDs are centralized in `src/lib/payments/receipt-ai-models.ts`:
+  Gemini `gemini-helium`, Anthropic `claude-haiku-5-5`, OpenAI `gpt-6-luna`.
+  The backend always resolves the recommended model for the selected provider;
+  stored/custom `ai_model` values are legacy and ignored, and the UI shows the
+  model read-only. Clients cannot send `ai_model` to the config API.
+  No SQL migration is needed for legacy model values.
 - Legacy platform-provider rows are treated as unconfigured (`ai_provider`
   NULL after migration 072) and never processed with a server key. The user
   must select Gemini, Anthropic or OpenAI and save an API key; the reader is

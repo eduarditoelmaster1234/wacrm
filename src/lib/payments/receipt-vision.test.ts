@@ -242,7 +242,7 @@ describe('analyzeReceiptDocument — Gemini', () => {
       buffer: PDF,
       mimeType: 'application/pdf',
       provider: 'gemini',
-      model: 'gemini-3.8-flash',
+      model: 'gemini-helium',
       apiKey: 'k',
       fetchImpl: fetchMock as unknown as typeof fetch,
     })
@@ -354,7 +354,7 @@ describe('analyzeReceiptDocument — errors & data quality', () => {
     buffer: JPEG,
     mimeType: 'image/jpeg',
     provider: 'gemini' as const,
-    model: 'gemini-3.8-flash',
+    model: 'gemini-helium',
     apiKey: 'key',
   }
 
@@ -520,4 +520,94 @@ describe('buildReceiptExtraction', () => {
     expect(extraction.receiptDatetime).toBeNull()
     expect(extraction.rawReceiptDatetime).toBe('bad-date')
   })
+})
+
+describe('analyzeReceiptDocument — provider parity', () => {
+  const providers = [
+    { provider: 'gemini' as const, model: 'gemini-helium', success: geminiSuccess },
+    { provider: 'anthropic' as const, model: 'claude-haiku-5-5', success: anthropicSuccess },
+    { provider: 'openai' as const, model: 'gpt-6-luna', success: openaiSuccess },
+  ]
+
+  it.each(providers)(
+    '$provider sends a schema-constrained image request and validates the response',
+    async ({ provider, model, success }) => {
+      const fetchMock = vi.fn(async () => success(validRaw()))
+      await analyzeReceiptDocument({
+        buffer: JPEG,
+        mimeType: 'image/jpeg',
+        provider,
+        model,
+        apiKey: 'provider-key',
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      })
+      const body = JSON.parse(
+        String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body),
+      )
+      if (provider === 'gemini') {
+        expect(body.generationConfig.responseSchema).toBeTruthy()
+      } else if (provider === 'anthropic') {
+        expect(body.tools[0].input_schema).toBeTruthy()
+      } else {
+        expect(body.text.format).toMatchObject({
+          type: 'json_schema',
+          strict: true,
+        })
+      }
+    },
+  )
+
+  it.each(providers)(
+    '$provider maps auth, rate limit, timeout, unavailable and invalid request errors',
+    async ({ provider, model }) => {
+      const base = {
+        buffer: JPEG,
+        mimeType: 'image/jpeg',
+        provider,
+        model,
+        apiKey: 'provider-key',
+      }
+      const run = (fetchImpl: typeof fetch) =>
+        analyzeReceiptDocument({ ...base, fetchImpl })
+
+      await expect(
+        run(vi.fn(async () => jsonResponse({ error: { message: 'bad key' } }, 401)) as unknown as typeof fetch),
+      ).rejects.toMatchObject({ code: 'invalid_key', retryable: false })
+      await expect(
+        run(vi.fn(async () => jsonResponse({ error: { message: 'rate limit' } }, 429)) as unknown as typeof fetch),
+      ).rejects.toMatchObject({ code: 'rate_limited', retryable: true })
+      await expect(
+        run(
+          vi.fn(async () => {
+            throw Object.assign(new Error('timed out'), { name: 'TimeoutError' })
+          }) as unknown as typeof fetch,
+        ),
+      ).rejects.toMatchObject({ code: 'timeout', retryable: true })
+      await expect(
+        run(vi.fn(async () => jsonResponse({ error: { message: 'overloaded' } }, 503)) as unknown as typeof fetch),
+      ).rejects.toMatchObject({ code: 'provider_unavailable', retryable: true })
+      await expect(
+        run(vi.fn(async () => jsonResponse({ error: { message: 'model not found' } }, 404)) as unknown as typeof fetch),
+      ).rejects.toMatchObject({ code: 'invalid_request', retryable: false })
+    },
+  )
+
+  it.each(providers)(
+    '$provider rejects incomplete structured responses through the strict Zod schema',
+    async ({ provider, model, success }) => {
+      const fetchMock = vi.fn(async () =>
+        success(validRaw({ field_status: undefined })),
+      )
+      await expect(
+        analyzeReceiptDocument({
+          buffer: JPEG,
+          mimeType: 'image/jpeg',
+          provider,
+          model,
+          apiKey: 'provider-key',
+          fetchImpl: fetchMock as unknown as typeof fetch,
+        }),
+      ).rejects.toMatchObject({ code: 'malformed_response' })
+    },
+  )
 })

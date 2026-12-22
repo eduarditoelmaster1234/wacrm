@@ -21,6 +21,9 @@ import { z } from 'zod'
 
 export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024 // 10 MB
 export const DEFAULT_RECEIPT_AI_TIMEOUT_MS = 30_000
+// Generous cap so reasoning/thinking tokens from current multimodal models
+// do not truncate the structured JSON extraction (cost is per actual token).
+const RECEIPT_AI_MAX_OUTPUT_TOKENS = 8192
 
 export const RECEIPT_IMAGE_MIME_TYPES = [
   'image/jpeg',
@@ -822,7 +825,7 @@ async function callGemini(args: {
         ],
         generationConfig: {
           temperature: 0,
-          maxOutputTokens: 2048,
+          maxOutputTokens: RECEIPT_AI_MAX_OUTPUT_TOKENS,
           responseMimeType: 'application/json',
           responseSchema: GEMINI_RESPONSE_SCHEMA,
         },
@@ -913,7 +916,7 @@ async function callAnthropic(args: {
       },
       body: JSON.stringify({
         model: args.model,
-        max_tokens: 2048,
+        max_tokens: RECEIPT_AI_MAX_OUTPUT_TOKENS,
         system: RECEIPT_VISION_SYSTEM_PROMPT,
         tools: [
           {
@@ -1038,7 +1041,7 @@ async function callOpenAi(args: {
       },
       body: JSON.stringify({
         model: args.model,
-        max_output_tokens: 2048,
+        max_output_tokens: RECEIPT_AI_MAX_OUTPUT_TOKENS,
         input: [
           { role: 'system', content: RECEIPT_VISION_SYSTEM_PROMPT },
           {

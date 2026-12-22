@@ -14,7 +14,6 @@ import {
 } from '@/lib/payments-ui/api-error';
 import {
   buildReceiptAiConfigPayload,
-  resolveModelOnProviderChange,
   validateReceiptAiDraft,
 } from '@/lib/payments-ui/receipt-ai-meta';
 import type {
@@ -25,14 +24,12 @@ import type {
 export interface ReceiptAiDraft {
   enabled: boolean;
   aiProvider: ConfigAiProvider | null;
-  aiModel: string;
 }
 
 function draftFromConfig(config: CapiConfig): ReceiptAiDraft {
   return {
     enabled: config.enabled,
     aiProvider: config.ai_provider,
-    aiModel: config.ai_model ?? '',
   };
 }
 
@@ -112,7 +109,6 @@ export function useReceiptAiConfig({
     return (
       draft.enabled !== config.enabled ||
       draft.aiProvider !== config.ai_provider ||
-      draft.aiModel !== (config.ai_model ?? '') ||
       clearAiApiKey ||
       apiKeyInput.trim() !== ''
     );
@@ -143,23 +139,7 @@ export function useReceiptAiConfig({
 
   const setProvider = useCallback(
     (aiProvider: ConfigAiProvider) => {
-      setDraft((prev) =>
-        prev
-          ? {
-              ...prev,
-              aiProvider,
-              aiModel: resolveModelOnProviderChange(prev.aiModel, aiProvider),
-            }
-          : prev
-      );
-      markChanged();
-    },
-    [markChanged]
-  );
-
-  const setModel = useCallback(
-    (aiModel: string) => {
-      setDraft((prev) => (prev ? { ...prev, aiModel } : prev));
+      setDraft((prev) => (prev ? { ...prev, aiProvider } : prev));
       markChanged();
     },
     [markChanged]
@@ -270,7 +250,6 @@ export function useReceiptAiConfig({
     retry: fetchConfig,
     setEnabled,
     setProvider,
-    setModel,
     setApiKeyInput,
     confirmClearApiKey,
     undoClearApiKey,

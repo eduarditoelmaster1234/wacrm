@@ -11,6 +11,7 @@ import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { encrypt } from '@/lib/whatsapp/encryption'
 import { normalizeCurrency } from '@/lib/payments/receipt-vision'
 import { isReceiptAiProvider } from '@/lib/payments/receipt-ai-config'
+import { recommendedReceiptAiModel } from '@/lib/payments/receipt-ai-models'
 import { DEFAULT_MONTHLY_RECEIPT_LIMIT } from '@/lib/payments/limits'
 import type { MetaCapiConfigRow } from '@/lib/payments/types'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -43,7 +44,6 @@ const putConfigSchema = z
     ai_provider: z
       .enum(['gemini', 'anthropic', 'openai'])
       .optional(),
-    ai_model: z.string().trim().max(200).nullable().optional(),
     ai_api_key: z.string().trim().min(1).max(4096).optional(),
     clear_ai_api_key: z.boolean().optional(),
     plan_tier: z.string().trim().min(1).max(32).optional(),
@@ -86,7 +86,9 @@ export function serializeCapiConfig(row: MetaCapiConfigRow | null) {
     max_receipt_age_hours: row.max_receipt_age_hours,
     min_confidence_score: Number(row.min_confidence_score ?? 0.75),
     ai_provider: isReceiptAiProvider(row.ai_provider) ? row.ai_provider : null,
-    ai_model: row.ai_model,
+    ai_model: isReceiptAiProvider(row.ai_provider)
+      ? recommendedReceiptAiModel(row.ai_provider)
+      : null,
     plan_tier: row.plan_tier,
     monthly_receipt_limit: row.monthly_receipt_limit,
     receipts_used_this_month: row.receipts_used_this_month,
@@ -235,10 +237,9 @@ export async function PUT(request: Request) {
     if (input.min_confidence_score !== undefined) {
       patch.min_confidence_score = input.min_confidence_score
     }
-    if (input.ai_provider !== undefined) patch.ai_provider = input.ai_provider
-    if (input.ai_model !== undefined) {
-      const model = input.ai_model?.trim() ?? null
-      patch.ai_model = model || null
+    if (input.ai_provider !== undefined) {
+      patch.ai_provider = input.ai_provider
+      patch.ai_model = recommendedReceiptAiModel(input.ai_provider)
     }
     if (input.ai_api_key !== undefined) {
       try {

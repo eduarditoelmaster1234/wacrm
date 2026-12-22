@@ -2411,7 +2411,7 @@
         },
         "aliases": {
           "label": "Allowed aliases, CBU or CVU",
-          "description": "Receipts whose receiving alias does not match this list require review.",
+          "description": "Receipts whose receiving alias does not match this list will be sent for review.",
           "placeholder": "Alias, CBU or CVU",
           "add": "Add alias",
           "empty": "No aliases added yet.",
@@ -2625,14 +2625,14 @@
       "choiceHint": "The reader uses your own Gemini, Anthropic or OpenAI API Key. Each account processes receipts with its own credentials."
     },
     "modelCard": {
-      "title": "Reading model",
-      "description": "Choose the model that will analyze images and documents.",
-      "providerLabel": "Selected provider",
-      "modelLabel": "Model",
-      "placeholderDefault": "Default: {model}",
-      "hintDefault": "Leave blank to use the provider's default model. You can type another compatible model identifier.",
-      "suggestionsLabel": "Suggestions",
-      "customNotice": "You are using a custom model identifier. It will be preserved when you switch providers."
+      "title": "Selected model",
+      "description": "WACRM automatically selects the model for each provider. You do not need to configure identifiers.",
+      "recommendedLabel": "Model in use",
+      "descriptions": {
+        "gemini": "Multimodal reading of images and PDFs, with attention to visual detail.",
+        "anthropic": "Fast, precise extraction built for high-volume receipt processing.",
+        "openai": "Efficient model for reading images and returning structured data."
+      }
     },
     "apiKeyCard": {
       "title": "Your API key",

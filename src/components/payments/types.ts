@@ -107,7 +107,6 @@ export interface CapiConfigUpdatePayload {
   max_receipt_age_hours?: number;
   min_confidence_score?: number;
   ai_provider?: ConfigAiProvider;
-  ai_model?: string | null;
   ai_api_key?: string;
   clear_ai_api_key?: boolean;
 }

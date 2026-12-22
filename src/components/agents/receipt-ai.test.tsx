@@ -5,12 +5,13 @@ import messages from '@app-messages';
 import esMessages from '../../../messages/es.json';
 
 import {
+  RECEIPT_AI_MODELS,
   RECEIPT_AI_PROVIDERS,
   buildReceiptAiConfigPayload,
   getReceiptAiReaderStatus,
-  resolveModelOnProviderChange,
   validateReceiptAiDraft,
 } from '@/lib/payments-ui/receipt-ai-meta';
+import { recommendedReceiptAiModel } from '@/lib/payments/receipt-ai-models';
 import type { CapiConfig } from '@/components/payments/types';
 
 import { ApiKeyCard } from './api-key-card';
@@ -46,18 +47,14 @@ function render(
 }
 
 describe('receipt AI metadata helpers', () => {
-  it('offers only the three BYOK providers', () => {
+  it('shares the centralized recommended model per provider', () => {
     expect(RECEIPT_AI_PROVIDERS).toEqual(['gemini', 'anthropic', 'openai']);
-  });
-
-  it('suggests provider defaults without overwriting a custom model', () => {
-    expect(resolveModelOnProviderChange('', 'gemini')).toBe('gemini-3.8-flash');
-    expect(resolveModelOnProviderChange('gemini-3.8-flash', 'anthropic')).toBe(
-      'claude-haiku-5-5'
-    );
-    expect(resolveModelOnProviderChange('my-custom-model', 'openai')).toBe(
-      'my-custom-model'
-    );
+    expect(RECEIPT_AI_MODELS.gemini.id).toBe('gemini-helium');
+    expect(RECEIPT_AI_MODELS.anthropic.id).toBe('claude-haiku-5-5');
+    expect(RECEIPT_AI_MODELS.openai.id).toBe('gpt-6-luna');
+    expect(recommendedReceiptAiModel('gemini')).toBe('gemini-helium');
+    expect(recommendedReceiptAiModel('anthropic')).toBe('claude-haiku-5-5');
+    expect(recommendedReceiptAiModel('openai')).toBe('gpt-6-luna');
   });
 
   it('derives the saved reader status from real config fields', () => {
@@ -115,7 +112,6 @@ describe('receipt AI metadata helpers', () => {
     const base = {
       enabled: true,
       aiProvider: 'gemini' as const,
-      aiModel: 'gemini-3.8-flash',
       apiKeyInput: '',
       clearAiApiKey: false,
     };
@@ -151,25 +147,22 @@ describe('receipt AI metadata helpers', () => {
     ).toBeNull();
   });
 
-  it('builds minimal payloads and pauses the reader when clearing the key', () => {
+  it('builds minimal payloads without a client-chosen model and pauses when clearing the key', () => {
     const base = {
       enabled: true,
       aiProvider: 'gemini' as const,
-      aiModel: ' gemini-3.8-flash ',
       apiKeyInput: '',
       clearAiApiKey: false,
     };
     expect(buildReceiptAiConfigPayload(base)).toEqual({
       enabled: true,
       ai_provider: 'gemini',
-      ai_model: 'gemini-3.8-flash',
     });
     expect(
       buildReceiptAiConfigPayload({ ...base, apiKeyInput: ' sk-new ' })
     ).toEqual({
       enabled: true,
       ai_provider: 'gemini',
-      ai_model: 'gemini-3.8-flash',
       ai_api_key: 'sk-new',
     });
     expect(
@@ -181,7 +174,6 @@ describe('receipt AI metadata helpers', () => {
     ).toEqual({
       enabled: true,
       ai_provider: 'gemini',
-      ai_model: 'gemini-3.8-flash',
       ai_api_key: 'sk-new',
     });
     expect(
@@ -192,19 +184,9 @@ describe('receipt AI metadata helpers', () => {
     ).toEqual({
       enabled: false,
       ai_provider: 'gemini',
-      ai_model: 'gemini-3.8-flash',
       clear_ai_api_key: true,
     });
-    expect(
-      buildReceiptAiConfigPayload({
-        ...base,
-        aiModel: '',
-      })
-    ).toEqual({
-      enabled: true,
-      ai_provider: 'gemini',
-      ai_model: null,
-    });
+    expect(buildReceiptAiConfigPayload(base)).not.toHaveProperty('ai_model');
   });
 });
 
@@ -227,19 +209,20 @@ describe('receipt AI page components', () => {
     expect(html).not.toContain('Modelo de la plataforma');
   });
 
-  it('shows the selected provider and default model suggestion', () => {
-    const html = render(
-      <ModelConfigCard
-        provider="anthropic"
-        model=""
-        onChange={() => {}}
-        disabled={false}
-      />
-    );
+  it('shows the recommended model as read-only information', () => {
+    const html = render(<ModelConfigCard provider="anthropic" />);
 
+    expect(html).toContain('Selected model');
+    expect(html).not.toContain('Recommended model');
     expect(html).toContain('Anthropic Claude');
-    expect(html).toContain('Default:');
-    expect(html).toContain('claude-haiku-5-5');
+    expect(html).toContain('Claude Haiku 5.5');
+    expect(html).toContain(
+      'Fast, precise extraction built for high-volume receipt processing.'
+    );
+    expect(html).not.toContain('<input');
+    expect(html).not.toContain('name="ai_model"');
+    expect(html).not.toContain('Suggestions');
+    expect(html).not.toContain('claude-haiku-5-5');
   });
 
   it('never renders a stored API key value and distinguishes configured state', () => {
@@ -295,7 +278,7 @@ describe('receipt AI page components', () => {
       max_receipt_age_hours: 24,
       min_confidence_score: 0.75,
       ai_provider: 'gemini',
-      ai_model: null,
+      ai_model: 'gemini-helium',
       plan_tier: 'free',
       monthly_receipt_limit: 5000,
       receipts_used_this_month: 0,

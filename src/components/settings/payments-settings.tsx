@@ -1037,7 +1037,7 @@ export function PaymentsSettings() {
               ))}
             </RadioGroup>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="max-w-xs">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="capi-default-currency">
                   {t('card4.fields.currency')}
@@ -1071,80 +1071,6 @@ export function PaymentsSettings() {
                   )}
                 >
                   {fieldErrors.currency ?? t('card4.fields.currencyHint')}
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="capi-max-age">{t('card4.fields.maxAge')}</Label>
-                <div className="relative">
-                  <Input
-                    id="capi-max-age"
-                    name="max_receipt_age_hours"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={720}
-                    step={1}
-                    value={draft.maxAge}
-                    onChange={(e) => {
-                      patchDraft({ maxAge: e.target.value });
-                      clearFieldError('maxAge');
-                    }}
-                    disabled={saving}
-                    aria-invalid={Boolean(fieldErrors.maxAge)}
-                    aria-describedby="capi-max-age-hint"
-                    className="pr-14 tabular-nums"
-                  />
-                  <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">
-                    {t('card4.fields.maxAgeSuffix')}
-                  </span>
-                </div>
-                <p
-                  id="capi-max-age-hint"
-                  className={cn(
-                    'text-xs leading-relaxed',
-                    fieldErrors.maxAge
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  {fieldErrors.maxAge ?? t('card4.fields.maxAgeHint')}
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="capi-min-confidence">
-                  {t('card4.fields.minConfidence')}
-                </Label>
-                <Input
-                  id="capi-min-confidence"
-                  name="min_confidence_score"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={draft.minConfidence}
-                  onChange={(e) => {
-                    patchDraft({ minConfidence: e.target.value });
-                    clearFieldError('minConfidence');
-                  }}
-                  disabled={saving}
-                  aria-invalid={Boolean(fieldErrors.minConfidence)}
-                  aria-describedby="capi-min-confidence-hint"
-                  className="tabular-nums"
-                />
-                <p
-                  id="capi-min-confidence-hint"
-                  className={cn(
-                    'text-xs leading-relaxed',
-                    fieldErrors.minConfidence
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  {fieldErrors.minConfidence ??
-                    t('card4.fields.minConfidenceHint')}
                 </p>
               </div>
             </div>

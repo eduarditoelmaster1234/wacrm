@@ -2411,7 +2411,7 @@
         },
         "aliases": {
           "label": "Alias, CBU o CVU permitidos",
-          "description": "Los comprobantes cuyo alias receptor no coincida con esta lista requieren revisión.",
+          "description": "Los comprobantes cuyo alias receptor no coincida con esta lista se enviaran revisión.",
           "placeholder": "Alias, CBU o CVU",
           "add": "Agregar alias",
           "empty": "Todavía no agregaste alias.",
@@ -2625,14 +2625,14 @@
       "choiceHint": "El lector usa tu propia API Key de Gemini, Anthropic u OpenAI. Cada cuenta procesa sus comprobantes con sus credenciales."
     },
     "modelCard": {
-      "title": "Modelo de lectura",
-      "description": "Elegí el modelo que analizará las imágenes y documentos.",
-      "providerLabel": "Proveedor seleccionado",
-      "modelLabel": "Modelo",
-      "placeholderDefault": "Predeterminado: {model}",
-      "hintDefault": "Dejalo vacío para usar el modelo predeterminado del proveedor. Podés escribir otro identificador de modelo compatible.",
-      "suggestionsLabel": "Sugerencias",
-      "customNotice": "Estás usando un modelo personalizado. Se conservará al cambiar de proveedor."
+      "title": "Modelo seleccionado",
+      "description": "WACRM elige automáticamente el modelo para cada proveedor. No necesitás configurar identificadores.",
+      "recommendedLabel": "Modelo en uso",
+      "descriptions": {
+        "gemini": "Lectura multimodal de imágenes y PDF, con atención al detalle visual.",
+        "anthropic": "Extracción rápida y precisa, pensada para alto volumen de comprobantes.",
+        "openai": "Modelo eficiente para leer imágenes y devolver datos estructurados."
+      }
     },
     "apiKeyCard": {
       "title": "Tu API key",

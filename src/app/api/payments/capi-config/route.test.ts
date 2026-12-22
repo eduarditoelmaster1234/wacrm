@@ -159,6 +159,26 @@ describe('GET /api/payments/capi-config', () => {
     }
   })
 
+  it('returns the centralized recommended model for legacy stored model values', async () => {
+    fakeDb.seed('meta_capi_configs', [
+      makeReceiptConfig({
+        ai_provider: 'anthropic',
+        ai_model: 'claude-legacy-custom',
+        ai_api_key_encrypted: encrypt('existing-ai'),
+      }),
+    ])
+    const res = (await GET()) as unknown as {
+      status: number
+      body: Record<string, unknown>
+    }
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({
+      ai_provider: 'anthropic',
+      ai_model: 'claude-haiku-5-5',
+      hasAiApiKey: true,
+    })
+  })
+
   it('never leaks encrypted or plaintext tokens or AI keys', async () => {
     const encToken = encrypt('meta-token-plain')
     const encAi = encrypt('ai-key-plain')
@@ -300,6 +320,15 @@ describe('PUT /api/payments/capi-config', () => {
     expect(
       (await put({ ai_provider: 'platform_default', ai_api_key: 'x' })).status,
     ).toBe(400)
+    expect(
+      (
+        await put({
+          ai_provider: 'gemini',
+          ai_api_key: 'x',
+          ai_model: 'client-chosen-model',
+        })
+      ).status,
+    ).toBe(400)
   })
 
   it('requires a new API key when selecting or changing AI provider', async () => {
@@ -310,6 +339,7 @@ describe('PUT /api/payments/capi-config', () => {
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({
       ai_provider: 'gemini',
+      ai_model: 'gemini-helium',
       hasAiApiKey: true,
       monthly_receipt_limit: 5000,
     })
